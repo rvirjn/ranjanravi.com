@@ -418,6 +418,8 @@
       : s.state === "offline"
         ? `<p>${badge("Offline", "danger")} The WhatsApp service is not running. Start it with <code>docker compose up -d</code>.</p>`
         : `<p>${badge(s.state === "qr" ? "Waiting for scan" : s.state, "warn")} Link the school WhatsApp number <b>${esc(s.school_number)}</b>:</p>
+           ${s.state === "replaced" ? '<p class="small" style="color:var(--danger)">This login was opened on another computer or server. Close it there; the portal tries again every 5 minutes.</p>' : ""}
+           ${s.error && s.state !== "qr" ? `<p class="small muted">Last reply from WhatsApp: ${esc(s.error)}${s.code ? ` (code ${esc(s.code)})` : ""}</p>` : ""}
            <ol class="small"><li>Open WhatsApp on that phone &gt; <b>Settings &gt; Linked devices &gt; Link a device</b></li><li>Scan this QR code (it refreshes every ~20 seconds)</li></ol>
            ${s.qr ? `<img src="${s.qr}" alt="WhatsApp QR" class="qr-box">` : '<p class="muted">QR code is loading... click Refresh.</p>'}
            <div class="btn-group" style="margin-top:10px"><button class="btn btn-light btn-sm" id="refresh"><i class="fa fa-refresh"></i> Refresh</button>
