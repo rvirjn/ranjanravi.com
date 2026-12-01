@@ -562,7 +562,7 @@
     }));
     view.querySelector("#purpose").addEventListener("change", (e) => whatsappPage(view, ctx, e.target.value));
     view.querySelectorAll("[data-retry]").forEach((b) => b.addEventListener("click", async () => (await run(() => MPS.post(`/whatsapp/retry/${b.dataset.retry}`))) && reload()));
-    const waiting = (o.messages || []).some((m) => m.status === "queued");
+    const waiting = linked && (o.messages || []).some((m) => m.status === "queued");
     if (waiting || (!linked && s.state !== "offline")) {
       clearTimeout(whatsappPage.timer);
       whatsappPage.timer = setTimeout(() => document.body.contains(view) && reload(), waiting ? 3000 : 20000);
