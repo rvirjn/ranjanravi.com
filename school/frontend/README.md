@@ -81,7 +81,7 @@ The same information is on the [About & Features](https://ranjanravi.com/school/
 | Settings | **Principal**: add, edit, deactivate and remove the school's principal and reset the principal's password; fee structure and fee rules; WhatsApp connection and message log |
 | Account | Change password; English / Hindi |
 
-**Automatic fee rules:** monthly charges are created on their own; a fee notice goes out on the 1st, a reminder on the due date (5th), a late fee is added when 2 or more months are pending, and overdue reminders repeat every 2 days.
+**Automatic fee rules:** monthly charges are created on their own; a fee notice goes out on the 1st, a reminder on the due date (5th), a late fee is added when 3 or more months are pending, and overdue reminders repeat every 2 days.
 
 ## Android app
 

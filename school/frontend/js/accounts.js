@@ -671,11 +671,11 @@ const Accounts = (() => {
       }));
       return;
     }
-    const minMonths = Number(state.minMonths) || 0;
+    const minMonths = state.minMonths == null ? null : Number(state.minMonths);
     const minDue = Math.max(0, Math.floor(Number(state.minDue) || 0));
     const query = new URLSearchParams({ class_id: state.classId });
+    if (minMonths != null) query.set("min_months", String(minMonths));
     if (minDue) query.set("min_due", String(minDue));
-    else if (minMonths) query.set("min_months", String(minMonths));
     const d = await MPS.get(`/accounts/defaulters?${query}`);
     let sortKey = "";
     let sortDir = "asc";
@@ -691,10 +691,9 @@ const Accounts = (() => {
     }
 
     function paint() {
-      const dueActive = Number(d.min_due) > 0;
-      const shownMonths = dueActive ? 0 : (minMonths || d.min_months);
+      const shownMonths = minMonths == null ? Number(d.min_months) : minMonths;
       view.innerHTML = `<div class="toolbar"><button class="btn btn-light btn-sm" id="back"><i class="fa fa-arrow-left"></i> All classes</button><div class="filters"><label style="margin:0">Pending for</label>
-        <select id="min">${dueActive ? '<option value="0" selected>Any</option>' : ""}${[1, 2, 3, 4].map((n) => `<option value="${n}" ${n === shownMonths ? "selected" : ""}>${n}+ month(s)</option>`).join("")}</select>
+        <select id="min"><option value="0" ${shownMonths === 0 ? "selected" : ""}>Any</option>${[1, 2, 3, 4].map((n) => `<option value="${n}" ${n === shownMonths ? "selected" : ""}>${n}+ month(s)</option>`).join("")}</select>
         <label style="margin:0">Due at least</label>
         <input id="minDue" type="number" min="0" step="1" inputmode="numeric" placeholder="Any amount" value="${d.min_due ? esc(String(d.min_due)) : ""}"></div>
         <div class="btn-group">${badge(`${d.students.length} students · ${money(d.total_due)}`, "danger")}
@@ -714,16 +713,14 @@ const Accounts = (() => {
         UI.runScreen(view, () => defaulters(view, ctx, {}));
       });
       const dueFilter = () => Math.max(0, Math.floor(Number(view.querySelector("#minDue").value) || 0));
-      view.querySelector("#min").addEventListener("change", (e) => {
-        const months = Number(e.target.value);
-        if (!months) return;
-        UI.runScreen(view, () => defaulters(view, ctx, { classId: state.classId, minMonths: months, minDue: 0 }));
+      const monthFilter = () => Number(view.querySelector("#min").value);
+      view.querySelector("#min").addEventListener("change", () => {
+        UI.runScreen(view, () => defaulters(view, ctx, { classId: state.classId, minMonths: monthFilter(), minDue: dueFilter() }));
       });
       view.querySelector("#minDue").addEventListener("change", () => {
         const amount = dueFilter();
-        if (amount === (Number(d.min_due) || 0)) return;
-        const months = Number(view.querySelector("#min").value) || minMonths || d.min_months;
-        UI.runScreen(view, () => defaulters(view, ctx, { classId: state.classId, minMonths: months, minDue: amount }));
+        if (amount === (Number(d.min_due) || 0) && monthFilter() === shownMonths) return;
+        UI.runScreen(view, () => defaulters(view, ctx, { classId: state.classId, minMonths: monthFilter(), minDue: amount }));
       });
       view.querySelectorAll("[data-sort]").forEach((btn) => btn.addEventListener("click", () => {
         const key = btn.dataset.sort;
@@ -744,7 +741,7 @@ const Accounts = (() => {
       view.querySelectorAll("[data-student]").forEach((b) =>
         b.addEventListener("click", () => {
           const student = d.students.find((s) => s.id === b.dataset.student);
-          const kind = student && student.pending_months.length >= 2 ? "overdue" : "reminder";
+          const kind = student && student.pending_months.length >= 3 ? "overdue" : "reminder";
           UI.whatsappPreview({
             title: "View & Send reminder",
             fetchPreview: () => MPS.post("/accounts/reminders/preview", { kind, student_ids: [b.dataset.student] }),
@@ -803,7 +800,7 @@ const Accounts = (() => {
     const kinds = [
       { kind: "notice", title: "Monthly fee notice", text: "Send with View & Send now. Fee for the month being collected plus old dues.", icon: "fa-bullhorn" },
       { kind: "reminder", title: "Last-date reminder", text: "Send with View & Send now to everyone who still has dues.", icon: "fa-bell" },
-      { kind: "overdue", title: "Overdue reminder", text: "Send with View & Send now to students with 2 or more months pending.", icon: "fa-exclamation-triangle" },
+      { kind: "overdue", title: "Overdue reminder", text: "Send with View & Send now to students with 3 or more months pending.", icon: "fa-exclamation-triangle" },
     ];
     view.innerHTML = `${card("Automatic Rules", kv([["Collecting now", `${d.rules.billable_month_label} fee`], ["Window", d.rules.collection_window], ["Late fee", d.rules.late_fee_rule], ["Schedule", d.rules.reminders]]), { icon: "fa-clock-o" })}
       <div class="grid grid-3">${kinds
@@ -933,7 +930,7 @@ const Accounts = (() => {
       }));
       box.querySelectorAll("[data-remind]").forEach((b) => b.addEventListener("click", () => {
         const student = du.students.find((s) => s.id === b.dataset.remind);
-        const kind = student && student.pending_months.length >= 2 ? "overdue" : "reminder";
+        const kind = student && student.pending_months.length >= 3 ? "overdue" : "reminder";
         UI.whatsappPreview({
           title: "View & Send reminder",
           fetchPreview: () => MPS.post("/accounts/reminders/preview", { kind, student_ids: [b.dataset.remind] }),
