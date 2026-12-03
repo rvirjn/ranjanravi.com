@@ -712,15 +712,16 @@ const Accounts = (() => {
       view.querySelector("#back").addEventListener("click", () => {
         UI.runScreen(view, () => defaulters(view, ctx, {}));
       });
-      const dueFilter = () => Math.max(0, Math.floor(Number(view.querySelector("#minDue").value) || 0));
-      const monthFilter = () => Number(view.querySelector("#min").value);
-      view.querySelector("#min").addEventListener("change", () => {
-        UI.runScreen(view, () => defaulters(view, ctx, { classId: state.classId, minMonths: monthFilter(), minDue: dueFilter() }));
+      view.querySelector("#min").addEventListener("change", (e) => {
+        const months = Number(e.target.value);
+        const amount = Math.max(0, Math.floor(Number(view.querySelector("#minDue").value) || 0));
+        UI.runScreen(view, () => defaulters(view, ctx, { classId: state.classId, minMonths: months, minDue: amount }));
       });
-      view.querySelector("#minDue").addEventListener("change", () => {
-        const amount = dueFilter();
-        if (amount === (Number(d.min_due) || 0) && monthFilter() === shownMonths) return;
-        UI.runScreen(view, () => defaulters(view, ctx, { classId: state.classId, minMonths: monthFilter(), minDue: amount }));
+      view.querySelector("#minDue").addEventListener("change", (e) => {
+        const amount = Math.max(0, Math.floor(Number(e.target.value) || 0));
+        const months = Number(view.querySelector("#min").value);
+        if (amount === (Number(d.min_due) || 0) && months === shownMonths) return;
+        UI.runScreen(view, () => defaulters(view, ctx, { classId: state.classId, minMonths: months, minDue: amount }));
       });
       view.querySelectorAll("[data-sort]").forEach((btn) => btn.addEventListener("click", () => {
         const key = btn.dataset.sort;
