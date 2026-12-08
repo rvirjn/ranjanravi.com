@@ -412,7 +412,10 @@
     const [s, o] = await Promise.all([MPS.get("/whatsapp/status"), MPS.get(`/whatsapp/outbox${filter ? `?purpose=${filter}` : ""}`)]);
     const linked = s.connected;
     const principal = ctx.role === "principal" || ctx.role === "accountant";
-    const statusBody = linked
+    const alertBanner = s.alert
+      ? `<p class="small" style="padding:10px 12px;border-radius:6px;background:${s.alert.level === "danger" ? "#fdecea" : "#fff8e1"};color:${s.alert.level === "danger" ? "var(--danger)" : "#8a6d00"}"><i class="fa fa-exclamation-triangle"></i> ${esc(s.alert.message)}</p>`
+      : "";
+    const statusBody = alertBanner + (linked
       ? `<p>${badge("Connected", "success")} Linked to <b>+${esc(s.number)}</b> ${s.name ? `(${esc(s.name)})` : ""}</p>
          ${principal ? '<button class="btn btn-light btn-sm" id="unlink"><i class="fa fa-chain-broken"></i> Unlink</button> <button class="btn btn-light btn-sm" id="groups"><i class="fa fa-users"></i> Check groups</button>' : ""}`
       : s.state === "offline"
@@ -423,7 +426,7 @@
            <ol class="small"><li>Open WhatsApp on that phone &gt; <b>Settings &gt; Linked devices &gt; Link a device</b></li><li>Scan this QR code (it refreshes every ~20 seconds)</li></ol>
            ${s.qr ? `<img src="${s.qr}" alt="WhatsApp QR" class="qr-box">` : '<p class="muted">QR code is loading... click Refresh.</p>'}
            <div class="btn-group" style="margin-top:10px"><button class="btn btn-light btn-sm" id="refresh"><i class="fa fa-refresh"></i> Refresh</button>
-           ${principal ? '<button class="btn btn-light btn-sm" id="pair"><i class="fa fa-mobile"></i> Link with phone number instead</button>' : ""}</div>`;
+           ${principal ? '<button class="btn btn-light btn-sm" id="pair"><i class="fa fa-mobile"></i> Link with phone number instead</button>' : ""}</div>`);
     view.innerHTML = `
       <div class="grid grid-2">
         ${card("WhatsApp Connection", statusBody, { icon: "fa-whatsapp" })}
