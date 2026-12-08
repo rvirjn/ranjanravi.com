@@ -5,7 +5,7 @@ alwaysApply: true
 
 # No live WhatsApp while testing
 
-While testing or verifying this school portal, use dry runs only, with one exception: if the user explicitly asks for a live sample to their test number `8184046618`, send only the requested sample to that number using the already-connected school sender. Do not restart or relink the sender, change WhatsApp mode, or retry queued messages. If the sender is disconnected, report that instead.
+While testing or verifying this school portal, use dry runs only, with one exception: if the user explicitly asks for a live sample to their test number `9189336655`, send only the requested sample to that number using the already-connected school sender. Do not restart or relink the sender, change WhatsApp mode, or retry queued messages. If the sender is disconnected, report that instead.
 
 - Leave `WHATSAPP_MODE` as `live` in committed code so the school keeps sending after deploy.
 - Do not change that mode to send a test, and do not turn it off in the committed file.

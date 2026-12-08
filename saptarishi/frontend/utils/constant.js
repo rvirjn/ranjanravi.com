@@ -20,7 +20,7 @@ const SAPTARISHI_CONSTANTS = {
   SITE_ORIGIN: "https://saptarishi.ranjanravi.com",
   OPERATOR_NAME: "ranjanravi.com",
   /** Public / app contact. Change these; support and phone aliases follow below. */
-  CONTACT_EMAIL: "rv.saptarishi@gmail.com",
+  CONTACT_EMAIL: "support@raviramamangalam.com",
   CONTACT_PHONE: "9189336655",
   PRIVACY_LAST_UPDATED: "22 October 2026",
   CHILDREN_PRIVACY_MIN_AGE: 13,

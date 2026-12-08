@@ -69,8 +69,8 @@ used, it sends one message with the payment scanner. It does not send more than 
 
 For help, payments, or a problem with your account, write to **Ravi Ranjan**.
 
-- Email: [rv.saptarishi@gmail.com](mailto:rv.saptarishi@gmail.com)
-- WhatsApp / phone: [+91-9189336655](tel:+919189336655)
+- Email: [support@raviramamangalam.com](mailto:support@raviramamangalam.com)
+- WhatsApp / phone: [+91-9189336655](tel:+919189336655) · [WhatsApp](https://wa.me/919189336655)
 
 To delete your account, use **Profile > Delete account**, or email from your registered email with your mobile
 number.

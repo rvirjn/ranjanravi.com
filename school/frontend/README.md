@@ -101,8 +101,8 @@ Passwords: `s@123`, `t@123`, `p@123`, `a@123`.
 
 For the portal, a new school, the Android app, or this website, write to **Ravi Ranjan**.
 
-- Email: [rv.saptarishi@gmail.com](mailto:rv.saptarishi@gmail.com)
-- Phone: [+91-9189336655](tel:+919189336655)
+- Email: [support@raviramamangalam.com](mailto:support@raviramamangalam.com)
+- Phone / WhatsApp: [+91-9189336655](tel:+919189336655) · [WhatsApp](https://wa.me/919189336655)
 - Contact page: <https://ranjanravi.com/school/frontend/contact.html>
 
 User IDs and passwords are given by your school. For a forgotten password, or for attendance, fees, homework and student records, contact your school office. To delete an account, email with your User ID and school name.
