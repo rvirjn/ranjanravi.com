@@ -149,7 +149,7 @@
     "Your Upcoming Online Classes": "आपकी आगामी ऑनलाइन कक्षाएं", "Start": "शुरू करें",
     "Recent Messages": "हाल के संदेश", "Inbox": "इनबॉक्स", "Calendar": "कैलेंडर", "Homework Pending": "बाकी गृह कार्य", "Fee Due": "फीस बकाया",
     "Last Result": "पिछला परिणाम", "Nothing overdue": "कुछ भी लंबित नहीं", "View all": "सभी देखें", "Datesheet": "डेटशीट",
-    "Schedule Exam": "परीक्षा निर्धारित करें", "Add class": "कक्षा जोड़ें", "Add paper": "पेपर जोड़ें", "Remove class": "कक्षा हटाएं", "Select class": "कक्षा चुनें", "Select subject": "विषय चुनें", "Other subject": "अन्य विषय", "Type the subject": "विषय लिखें",
+    "Schedule Exam": "परीक्षा निर्धारित करें", "Edit exam": "परीक्षा बदलें", "Edit": "बदलें", "Add class": "कक्षा जोड़ें", "Add paper": "पेपर जोड़ें", "Remove class": "कक्षा हटाएं", "Select class": "कक्षा चुनें", "Select subject": "विषय चुनें", "Other subject": "अन्य विषय", "Type the subject": "विषय लिखें",
     "Also for these classes. Same dates, subjects and times. Their students see this datesheet too.": "इन कक्षाओं के लिए भी। वही तारीख, विषय और समय। उन कक्षाओं के विद्यार्थी भी यह डेटशीट देखेंगे।",
     "Every other class already has its own datesheet.": "बाकी हर कक्षा की अपनी डेटशीट है।",
     "A class needs at least one paper": "एक कक्षा में कम से कम एक पेपर होना चाहिए",
