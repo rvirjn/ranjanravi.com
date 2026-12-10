@@ -116,9 +116,13 @@
       : empty("No notices.", "fa-bullhorn");
 
     const exams = d.upcoming_exams.length
-      ? `<ul class="list">${d.upcoming_exams
-          .map((e) => `<li>${dateChip(e.start_date)}<div class="grow"><div class="title">${esc(e.name)}</div><div class="meta">${fmtDate(e.start_date)} to ${fmtDate(e.end_date)}</div></div></li>`)
-          .join("")}</ul>`
+      ? d.upcoming_exams.map((e) => {
+          const papers = e.schedule || [];
+          if (!papers.length) {
+            return `<ul class="list"><li>${dateChip(e.start_date)}<div class="grow"><div class="title">${esc(e.name)}</div><div class="meta">${fmtDate(e.start_date)} to ${fmtDate(e.end_date)}</div></div></li></ul>`;
+          }
+          return `<ul class="list">${papers.map((r) => `<li>${dateChip(r.date)}<div class="grow"><div class="title">${esc(r.subject)}</div><div class="meta">${esc(e.name)} · ${fmtDate(r.date)} · ${esc(r.time)}</div></div></li>`).join("")}</ul>`;
+        }).join("")
       : empty("No upcoming exams.", "fa-file-text-o");
 
     const events = d.events.length

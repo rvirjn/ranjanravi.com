@@ -422,39 +422,214 @@
   }
 
   // ---------- Exams & results ----------
+  const EXAM_OTHER = "__other__";
+
+  function examPaperRow(subjects) {
+    const options = (subjects || []).map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    return `<div class="inline-form exam-paper">
+      <div class="field"><label>Date</label><input type="date" data-date required></div>
+      <div class="field"><label>Subject</label>
+        <select data-subject required><option value="">Select subject</option>${options}<option value="${EXAM_OTHER}">Other</option></select></div>
+      <div class="field" data-other-wrap hidden><label>Other subject</label><input data-other maxlength="60" placeholder="Type the subject"></div>
+      <div class="field"><label>Time</label><input data-time maxlength="40" placeholder="10:00 to 11:00 AM" required></div>
+      <button type="button" class="btn btn-light btn-sm" data-remove-paper>Remove</button>
+    </div>`;
+  }
+
+  function bindExamPaper(row) {
+    const sel = row.querySelector("[data-subject]");
+    const wrap = row.querySelector("[data-other-wrap]");
+    const other = row.querySelector("[data-other]");
+    const sync = () => {
+      const on = sel.value === EXAM_OTHER;
+      wrap.hidden = !on;
+      other.required = on;
+      if (!on) other.value = "";
+    };
+    sel.addEventListener("change", sync);
+    sync();
+  }
+
+  function openScheduleForm(d, reload) {
+    const classes = d.classes || [];
+    const m = modal("Schedule Exam", `<form>
+      <p class="muted">Pick a class, then add each paper. The subject list is that class. Choose Other and type the name when the paper is not on the class list. Every student in a class you add sees this datesheet on the dashboard and under Exams Dates.</p>
+      <div class="field"><label for="examName">Exam name</label><input id="examName" name="name" required placeholder="e.g. December Examination 2026" maxlength="200"></div>
+      <div class="field"><label for="examTerm">Term</label><select id="examTerm" name="term"><option>Term 1</option><option selected>Term 2</option></select></div>
+      <div class="field"><label for="examMax">Maximum marks per subject</label><input id="examMax" name="max_marks" type="number" min="1" max="1000" value="100" required></div>
+      <div class="field"><label for="examSyllabus">Syllabus</label><textarea id="examSyllabus" name="syllabus" maxlength="4000"></textarea></div>
+      <div class="inline-form" style="margin-bottom:12px">
+        <div class="field grow"><label for="examClass">Class</label><select id="examClass"><option value="">Select class</option></select></div>
+        <button type="button" class="btn" id="addClass">Add class</button>
+      </div>
+      <div id="examSheets"></div>
+      <div class="form-error" hidden></div>
+      <div class="modal-actions"><button type="button" class="btn btn-light" data-close>Cancel</button>
+        <button type="submit" class="btn">Schedule</button></div>
+    </form>`, { wide: true });
+    const form = m.body.querySelector("form");
+    const sheets = form.querySelector("#examSheets");
+    const classSelect = form.querySelector("#examClass");
+    const errorEl = form.querySelector(".form-error");
+    const showError = (text) => { errorEl.textContent = text; errorEl.hidden = !text; };
+
+    const primaries = () => new Set([...sheets.querySelectorAll("[data-class]")].map((el) => el.dataset.class));
+    const paintDropdown = () => {
+      const taken = new Set([...primaries(), ...[...sheets.querySelectorAll("[data-also] input:checked")].map((input) => input.value)]);
+      const current = classSelect.value;
+      classSelect.innerHTML = `<option value="">Select class</option>${classes.filter((c) => !taken.has(c.id)).map((c) => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join("")}`;
+      if (current && !taken.has(current)) classSelect.value = current;
+    };
+    const paintClasses = () => {
+      const used = primaries();
+      sheets.querySelectorAll("[data-class]").forEach((block) => {
+        const box = block.querySelector("[data-also]");
+        const checked = new Set([...box.querySelectorAll("input:checked")].map((input) => input.value));
+        const others = classes.filter((c) => c.id !== block.dataset.class && !used.has(c.id));
+        box.innerHTML = others.length
+          ? others.map((c) => `<label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" value="${esc(c.id)}" ${checked.has(c.id) ? "checked" : ""}> ${esc(c.label)}</label>`).join("")
+          : `<span class="small muted">Every other class already has its own datesheet.</span>`;
+      });
+      paintDropdown();
+    };
+
+    form.querySelector("#addClass").addEventListener("click", () => {
+      const cls = classes.find((c) => c.id === classSelect.value);
+      if (!cls) { showError("Select a class"); return; }
+      showError("");
+      const block = document.createElement("div");
+      block.className = "item-card";
+      block.dataset.class = cls.id;
+      block.style.marginBottom = "12px";
+      block.innerHTML = `<div class="row"><b>${esc(cls.label)}</b><button type="button" class="btn btn-light btn-sm" data-remove-class>Remove class</button></div>
+        <div data-papers>${examPaperRow(cls.subjects)}</div>
+        <button type="button" class="btn btn-light btn-sm" data-add-paper style="margin-top:8px"><i class="fa fa-plus"></i> Add paper</button>
+        <div class="field" style="margin-top:10px"><div class="small muted">Also for these classes. Same dates, subjects and times. Their students see this datesheet too.</div><div data-also style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:6px"></div></div>`;
+      sheets.appendChild(block);
+      bindExamPaper(block.querySelector(".exam-paper"));
+      const lastDate = () => {
+        const dates = [...block.querySelectorAll("[data-date]")].map((input) => input.value).filter(Boolean);
+        return dates[dates.length - 1] || "";
+      };
+      block.querySelector("[data-add-paper]").addEventListener("click", () => {
+        const holder = block.querySelector("[data-papers]");
+        holder.insertAdjacentHTML("beforeend", examPaperRow(cls.subjects));
+        const row = holder.lastElementChild;
+        const date = lastDate();
+        if (date) row.querySelector("[data-date]").value = date;
+        bindExamPaper(row);
+      });
+      block.querySelector("[data-remove-class]").addEventListener("click", () => { block.remove(); paintClasses(); });
+      paintClasses();
+    });
+    sheets.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-remove-paper]");
+      if (!btn) return;
+      const row = btn.closest(".exam-paper");
+      const holder = row.parentElement;
+      if (holder.querySelectorAll(".exam-paper").length < 2) { showError("A class needs at least one paper"); return; }
+      row.remove();
+    });
+    sheets.addEventListener("change", (e) => {
+      const input = e.target.closest("[data-also] input");
+      if (!input) return;
+      if (input.checked) {
+        sheets.querySelectorAll(`[data-also] input[value="${CSS.escape(input.value)}"]`).forEach((other) => {
+          if (other !== input) other.checked = false;
+        });
+      }
+      paintDropdown();
+    });
+    paintClasses();
+    form.querySelector("#examName").focus();
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!form.checkValidity()) {
+        const bad = [...form.elements].find((el) => el.willValidate && !el.validity.valid);
+        showError((bad && bad.validationMessage) || "Check the highlighted fields");
+        if (bad) bad.reportValidity();
+        return;
+      }
+      const blocks = [...sheets.querySelectorAll("[data-class]")];
+      if (!blocks.length) { showError("Add at least one class"); return; }
+      const schedules = {};
+      const names = Object.fromEntries(classes.map((c) => [c.id, c.label]));
+      for (const block of blocks) {
+        const papers = [];
+        for (const row of block.querySelectorAll(".exam-paper")) {
+          const picked = row.querySelector("[data-subject]").value;
+          const typed = row.querySelector("[data-other]").value.trim();
+          const subject = picked === EXAM_OTHER ? typed : picked;
+          const date = row.querySelector("[data-date]").value;
+          const time = row.querySelector("[data-time]").value.trim();
+          if (!date || !time || !subject) { showError("Each paper needs a date, subject and time"); return; }
+          papers.push({ date, subject, time });
+        }
+        const ids = [block.dataset.class, ...[...block.querySelectorAll("[data-also] input:checked")].map((input) => input.value)];
+        for (const id of ids) {
+          if (schedules[id]) { showError(`${names[id] || "A class"} is on more than one datesheet`); return; }
+          schedules[id] = papers;
+        }
+      }
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      showError("");
+      try {
+        const result = await MPS.post("/principal/exams", {
+          name: form.name.value.trim(),
+          term: form.term.value,
+          max_marks: form.max_marks.value,
+          syllabus: form.syllabus.value,
+          schedules,
+        });
+        m.close();
+        if (result && result.message) UI.toast(result.message);
+        reload();
+      } catch (err) {
+        showError(err.message);
+        submit.disabled = false;
+      }
+    });
+  }
+
   async function exams(view, ctx) {
     const d = await MPS.get("/principal/exams");
+    const className = Object.fromEntries((d.classes || []).map((c) => [c.id, c.label]));
     view.innerHTML = card("Exams", table(
       [
-        { label: "Exam", render: (e) => `<b>${esc(e.name)}</b><div class="small muted">${esc(e.term || "")}${e.session ? ` · ${esc(e.session)}` : ""} &middot; max ${e.max_marks} per subject</div>` },
+        { label: "Exam", render: (e) => {
+          const names = (e.class_ids || []).map((id) => className[id]).filter(Boolean);
+          return `<b>${esc(e.name)}</b><div class="small muted">${esc(e.term || "")}${e.session ? ` · ${esc(e.session)}` : ""} &middot; max ${e.max_marks} per subject${names.length ? ` · ${esc(names.join(", "))}` : ""}</div>`;
+        } },
         { label: "Dates", render: (e) => `${fmtDate(e.start_date)} - ${fmtDate(e.end_date)}`, className: "nowrap" },
         { label: "Status", render: (e) => badge(e.status) },
-        { label: "", className: "right nowrap", render: (e) => `<button class="btn btn-light btn-sm" data-admit="${e.id}"><i class="fa fa-id-card-o"></i> Admit cards</button>
+        { label: "", className: "right nowrap", render: (e) => `<button class="btn btn-light btn-sm" data-sheet="${e.id}"><i class="fa fa-calendar"></i> Datesheet</button>
+          <button class="btn btn-light btn-sm" data-admit="${e.id}"><i class="fa fa-id-card-o"></i> Admit cards</button>
           ${e.status === "Upcoming" ? `<button class="btn btn-light btn-sm" data-done="${e.id}">Mark completed</button>` : ""}` },
       ],
       d.exams
     ), { icon: "fa-file-text-o", flush: true, actions: '<button class="btn btn-sm" id="add"><i class="fa fa-plus"></i> Schedule Exam</button>' });
-    view.querySelector("#add").addEventListener("click", () => openForm({
-      title: "Schedule Exam", intro: "A datesheet is created for every class (one subject per working day from the start date).",
-      fields: [
-        { name: "name", label: "Exam name", required: true, placeholder: "e.g. Annual Examination" },
-        { name: "term", label: "Term", type: "select", options: ["Term 1", "Term 2"], value: "Term 2" },
-        { name: "start_date", label: "Start date", type: "date", required: true },
-        { name: "max_marks", label: "Maximum marks per subject", type: "number", value: 100, required: true },
-        { name: "time", label: "Exam time", value: "09:00 - 12:00" },
-        { name: "syllabus", label: "Syllabus", type: "textarea" },
-      ],
-      submitLabel: "Schedule",
-      onSubmit: async (v) => {
-        const r = await MPS.post("/principal/exams", v);
-        exams(view, ctx);
-        return r;
-      },
+    view.querySelector("#add").addEventListener("click", () => openScheduleForm(d, () => exams(view, ctx)));
+    view.querySelectorAll("[data-sheet]").forEach((b) => b.addEventListener("click", () => {
+      const exam = d.exams.find((e) => e.id === b.dataset.sheet);
+      const order = (d.classes || []).map((c) => c.id);
+      const ids = Object.keys((exam && exam.schedules) || {}).sort((a, c) => order.indexOf(a) - order.indexOf(c));
+      const body = ids.length
+        ? ids.map((id) => `<h4 style="margin:14px 0 6px">${esc(className[id] || id)}</h4>${table(
+          [
+            { label: "Date", render: (r) => fmtDate(r.date), className: "nowrap" },
+            { label: "Subject", render: (r) => `<b>${esc(r.subject)}</b>` },
+            { label: "Time", key: "time", className: "nowrap" },
+          ],
+          exam.schedules[id]
+        )}`).join("")
+        : `<p class="muted">No datesheet.</p>`;
+      modal(`${exam.name} datesheet`, body, { wide: true });
     }));
     view.querySelectorAll("[data-done]").forEach((b) => b.addEventListener("click", async () => (await run(() => MPS.post(`/principal/exams/${b.dataset.done}`, { status: "Completed" }))) && exams(view, ctx)));
     view.querySelectorAll("[data-admit]").forEach((b) => b.addEventListener("click", () => openForm({
       title: "Print admit cards",
-      fields: [{ name: "class_id", label: "Class", type: "select", options: d.classes.map((c) => ({ value: c.id, label: c.label })), required: true }],
+      fields: [{ name: "class_id", label: "Class", type: "select", options: d.classes.filter((c) => ((d.exams.find((e) => e.id === b.dataset.admit) || {}).class_ids || []).includes(c.id)).map((c) => ({ value: c.id, label: c.label })), required: true }],
       submitLabel: "Print",
       onSubmit: async (v) => {
         const r = await MPS.get(`/principal/admit-cards?exam_id=${b.dataset.admit}&class_id=${v.class_id}`);
