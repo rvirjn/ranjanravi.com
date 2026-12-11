@@ -519,9 +519,46 @@
   }
 
   // ---------- Quizzes ----------
+  const SUBJECT_OTHER = "__other__";
+
+  function bindClassSubject(root, classes) {
+    const classSel = root.querySelector('[name="class_id"]');
+    const subjectSel = root.querySelector('[name="subject"]');
+    const otherInput = root.querySelector('[name="subject_other"]');
+    const otherWrap = otherInput.closest(".field");
+    otherWrap.hidden = true;
+    otherInput.required = false;
+    const syncOther = () => {
+      const on = subjectSel.value === SUBJECT_OTHER;
+      otherWrap.hidden = !on;
+      otherInput.required = on;
+      if (!on) otherInput.value = "";
+    };
+    const fillSubjects = () => {
+      const cls = classes.find((c) => c.id === classSel.value);
+      const subjects = (cls && cls.subjects) || [];
+      subjectSel.innerHTML = `<option value="">Select subject</option>${subjects
+        .map((s) => `<option value="${esc(s)}">${esc(s)}</option>`)
+        .join("")}<option value="${SUBJECT_OTHER}">Other</option>`;
+      syncOther();
+    };
+    classSel.addEventListener("change", fillSubjects);
+    subjectSel.addEventListener("change", syncOther);
+    if (classes.length === 1) classSel.value = classes[0].id;
+    fillSubjects();
+  }
+
+  function chosenSubject(values) {
+    const subject = values.subject === SUBJECT_OTHER ? String(values.subject_other || "").trim() : values.subject;
+    if (!subject) throw new Error("Type the subject");
+    return subject;
+  }
+
   function quizBuilder(classes, after) {
     const m = modal("Create Quiz", `<form id="quizForm">
-      ${UI.fieldHtml({ name: "class_subject", label: "Class & subject", type: "select", required: true, options: classSubjectOptions(classes) })}
+      ${UI.fieldHtml({ name: "class_id", label: "Class", type: "select", required: true, placeholder: "Select class", options: classes.map((c) => ({ value: c.id, label: c.label })) })}
+      ${UI.fieldHtml({ name: "subject", label: "Subject", type: "select", required: true, placeholder: "Select subject", options: [] })}
+      ${UI.fieldHtml({ name: "subject_other", label: "Other subject", placeholder: "Type the subject", maxlength: 60 })}
       ${UI.fieldHtml({ name: "title", label: "Quiz title", required: true })}
       ${UI.fieldHtml({ name: "due_date", label: "Last date", type: "date", value: UI.todayIso() })}
       <div id="questions"></div>
@@ -541,8 +578,10 @@
       box.appendChild(div);
     };
     addQuestion();
+    const quizForm = m.body.querySelector("#quizForm");
+    bindClassSubject(quizForm, classes);
     m.body.querySelector("#addQ").addEventListener("click", addQuestion);
-    m.body.querySelector("#quizForm").addEventListener("submit", async (e) => {
+    quizForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const form = e.target;
       if (!form.reportValidity()) return;
@@ -553,7 +592,7 @@
         answer: Number((form.querySelector(`input[name="ans${n}"]:checked`) || {}).value || 0),
       }));
       try {
-        const r = await MPS.post("/teacher/quizzes", { ...splitClassSubject(values), title: values.title, due_date: values.due_date, questions });
+        const r = await MPS.post("/teacher/quizzes", { class_id: values.class_id, subject: chosenSubject(values), title: values.title, due_date: values.due_date, questions });
         m.close();
         UI.toast(r.message);
         after();
@@ -696,13 +735,67 @@
   }
 
   // ---------- Study material ----------
+  function openShareMaterial(classes, onDone) {
+    const form = openForm({
+      title: "Share Study Material",
+      intro: "Paste a link to notes, a PDF on Google Drive, a YouTube video or an NCERT chapter.",
+      fields: [
+        { name: "class_id", label: "Class", type: "select", required: true, placeholder: "Select class", options: classes.map((c) => ({ value: c.id, label: c.label })) },
+        { name: "subject", label: "Subject", type: "select", required: true, placeholder: "Select subject", options: [] },
+        { name: "subject_other", label: "Other subject", placeholder: "Type the subject", maxlength: 60 },
+        { name: "student_id", label: "Student", type: "select", required: true, options: [{ value: "all", label: "All students" }], hint: "All students shows this to the whole class. One student keeps it for that student only." },
+        { name: "title", label: "Title", required: true, maxlength: 200 },
+        { name: "description", label: "Description", type: "textarea" },
+        { name: "link", label: "Link", type: "url", placeholder: "https://" },
+      ],
+      submitLabel: "Share",
+      onSubmit: async (v) => {
+        const subject = chosenSubject(v);
+        const r = await MPS.post("/teacher/materials", {
+          class_id: v.class_id,
+          subject,
+          student_id: v.student_id || "all",
+          title: v.title,
+          description: v.description,
+          link: v.link,
+        });
+        onDone();
+        return r;
+      },
+    });
+    const root = form.body.querySelector("form");
+    const classSel = root.querySelector('[name="class_id"]');
+    const studentSel = root.querySelector('[name="student_id"]');
+    bindClassSubject(root, classes);
+    let ticket = 0;
+
+    const fillStudents = async () => {
+      const classId = classSel.value;
+      const mine = ++ticket;
+      studentSel.innerHTML = `<option value="all">All students</option>`;
+      if (!classId) return;
+      try {
+        const roster = await MPS.get(`/teacher/materials/students?class_id=${encodeURIComponent(classId)}`);
+        if (mine !== ticket) return;
+        studentSel.innerHTML = `<option value="all">All students</option>${roster.students
+          .map((s) => `<option value="${esc(s.id)}">${esc(s.roll_no ? `${s.roll_no} · ${s.name}` : s.name)}</option>`)
+          .join("")}`;
+      } catch (err) {
+        if (mine === ticket) UI.toast(err.message, "error");
+      }
+    };
+    classSel.addEventListener("change", fillStudents);
+    fillStudents();
+  }
+
   async function materials(view, ctx) {
     const d = await MPS.get("/teacher/materials");
+    const who = (m) => (m.student_id ? esc(m.student_name || "One student") : "All students");
     view.innerHTML = card("Study Material", d.materials.length ? d.materials
       .map((m) => `<div class="item-card"><div class="row"><div>${badge(m.subject, "neutral")} <h4 style="display:inline">${esc(m.title)}</h4> <span class="small muted">${esc(m.class_label)}</span></div>
         <div class="btn-group">${m.link ? `<a class="btn btn-light btn-sm" href="${esc(m.link)}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> Open</a>` : ""}
         <button class="btn btn-light btn-sm" data-del="${m.id}"><i class="fa fa-trash"></i></button></div></div>
-        ${m.description ? `<p class="desc">${esc(m.description)}</p>` : ""}<div class="small muted">Shared on ${fmtDate(m.uploaded_on)}</div></div>`)
+        ${m.description ? `<p class="desc">${esc(m.description)}</p>` : ""}<div class="small muted"><span>${who(m)}</span> · Shared on ${fmtDate(m.uploaded_on)}</div></div>`)
       .join("") : empty("No material shared yet.", "fa-folder-open-o"), { icon: "fa-folder-open-o", flush: true, actions: '<button class="btn btn-sm" id="newBtn"><i class="fa fa-plus"></i> Share Material</button>' });
     view.querySelectorAll("[data-del]").forEach((b) =>
       b.addEventListener("click", async () => {
@@ -710,24 +803,7 @@
         if (await run(() => MPS.del(`/teacher/materials/${b.dataset.del}`))) materials(view, ctx);
       })
     );
-    view.querySelector("#newBtn").addEventListener("click", () =>
-      openForm({
-        title: "Share Study Material",
-        intro: "Paste a link to notes, a PDF on Google Drive, a YouTube video or an NCERT chapter.",
-        fields: [
-          { name: "class_subject", label: "Class & subject", type: "select", required: true, options: classSubjectOptions(d.classes) },
-          { name: "title", label: "Title", required: true, maxlength: 200 },
-          { name: "description", label: "Description", type: "textarea" },
-          { name: "link", label: "Link", type: "url", placeholder: "https://" },
-        ],
-        submitLabel: "Share",
-        onSubmit: async (v) => {
-          const r = await MPS.post("/teacher/materials", splitClassSubject(v));
-          materials(view, ctx);
-          return r;
-        },
-      })
-    );
+    view.querySelector("#newBtn").addEventListener("click", () => openShareMaterial(d.classes, () => materials(view, ctx)));
   }
 
   // ---------- Lesson plans ----------
@@ -1184,6 +1260,7 @@
     { id: "attendance", label: "Student Attendance", icon: "fa-check-square-o", group: "Daily", render: (v, c) => UI.shared.classAttendance(v, c) },
     { id: "diary", label: "HW/CW Update", icon: "fa-whatsapp", group: "Daily", render: (v, c) => hwCw(v, c) },
     { id: "online-classes", label: "Online Classes", icon: "fa-video-camera", group: "Daily", render: onlineClasses },
+    { id: "online-books", label: "Online Books", icon: "fa-graduation-cap", group: "Daily", render: (v) => UI.shared.onlineBooks(v) },
     { id: "students", label: "Students", icon: "fa-users", group: "People", render: (v, c, extra) => peopleStudents(v, c, extra) },
     { id: "students-left", label: "Students Left", icon: "fa-sign-out", group: "People", render: (v) => leftStudents(v) },
     { id: "marks", label: "Marks Entry", icon: "fa-table", group: "Academics", render: (v, c) => marks(v, c) },

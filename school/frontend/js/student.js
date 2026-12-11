@@ -356,7 +356,7 @@
         .map((s) => `<option ${s === subject ? "selected" : ""}>${esc(s)}</option>`)
         .join("")}</select></div></div>
         ${card("Study Material & Class Notes", shown.length ? shown
-          .map((m) => `<div class="item-card"><div class="row"><div>${badge(m.subject, "neutral")} <h4 style="display:inline">${esc(m.title)}</h4></div>
+          .map((m) => `<div class="item-card"><div class="row"><div>${badge(m.subject, "neutral")} <h4 style="display:inline">${esc(m.title)}</h4> ${m.only_for_you ? badge("Only for you", "success") : ""}</div>
             ${m.link ? `<a class="btn btn-sm" href="${esc(m.link)}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> Open</a>` : ""}</div>
             ${m.description ? `<p class="desc">${esc(m.description)}</p>` : ""}<div class="small muted">Shared by ${esc(m.teacher_name)} on ${fmtDate(m.uploaded_on)}</div></div>`)
           .join("") : empty("No study material shared yet.", "fa-folder-open-o"), { icon: "fa-folder-open-o", flush: true })}`;
@@ -854,6 +854,7 @@
       { id: "dashboard", label: "Dashboard", icon: "fa-tachometer", group: "Overview", render: dashboard },
       { id: "diary", label: "Classwork & Homework", icon: "fa-book", group: "Daily", render: (v, c, focus) => classworkHomework(v, c, focus) },
       { id: "online-classes", label: "Online Classes", icon: "fa-video-camera", group: "Daily", render: onlineClasses },
+      { id: "online-books", label: "Online Books", icon: "fa-graduation-cap", group: "Daily", render: (v) => UI.shared.onlineBooks(v) },
       { id: "exams", label: "Exams Dates", icon: "fa-file-text-o", group: "Academics", render: exams },
       { id: "results", label: "Student Results", icon: "fa-trophy", group: "Reports", render: results },
       { id: "progress", label: "Remarks & Achievements", icon: "fa-star", group: "Reports", render: progressReport },

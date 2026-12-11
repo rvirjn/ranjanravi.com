@@ -983,6 +983,53 @@ const UI = (() => {
       });
     },
 
+    // Online Books: class (staff only), book, publisher, then every chapter. Each link opens the publisher's own site.
+    async onlineBooks(view) {
+      const data = await MPS.get("/online-books");
+      const books = data.books || [];
+      const classes = [...new Set(books.map((b) => b.class_no))].sort((a, b) => a - b);
+      let classNo = data.staff ? data.class_no || classes[0] || null : data.class_no;
+      let bookId = "";
+      let publisherId = "";
+      const bookLabel = (b) => (b.name === b.subject ? b.subject : `${b.subject} · ${b.name}`);
+      const publisherLabel = (p) => (p.group === "State board" ? `State board · ${p.name}` : p.name);
+      const options = (rows, current, value, label) => rows
+        .map((row) => `<option value="${esc(value(row))}" ${value(row) === current ? "selected" : ""}>${esc(label(row))}</option>`)
+        .join("");
+
+      const paint = () => {
+        const inClass = books.filter((b) => b.class_no === classNo);
+        const book = inClass.find((b) => b.id === bookId) || null;
+        const publishers = book ? book.publishers : [];
+        const publisher = publishers.find((p) => p.id === publisherId) || null;
+        const filters = `<div class="toolbar"><div class="filters">
+          ${data.staff ? `<select id="obClass">${options(classes, classNo, (n) => n, (n) => `Class ${n}`)}</select>` : `<span class="badge neutral">${esc(data.class_label || "")}</span>`}
+          <select id="obBook"><option value="">Choose a book</option>${options(inClass, bookId, (b) => b.id, bookLabel)}</select>
+          <select id="obPublisher" ${book ? "" : "disabled"}><option value="">Choose a publisher</option>${options(publishers, publisherId, (p) => p.id, publisherLabel)}</select>
+        </div></div>`;
+        let body;
+        if (!books.length || !inClass.length) {
+          body = card("Online Books", empty("No books for this class yet.", "fa-book"), { icon: "fa-book", flush: true });
+        } else if (!publisher) {
+          body = card("Chapters", empty("Choose a book and a publisher to see its chapters.", "fa-book"), { icon: "fa-book", flush: true });
+        } else {
+          const rows = publisher.chapters
+            .map((c) => `<div class="item-card"><div class="row"><h4>${esc(c.title)}</h4>
+              <a class="btn btn-sm" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer"><i class="fa fa-external-link"></i> Open</a></div></div>`)
+            .join("");
+          const head = `<div class="item-card"><div class="row"><span class="small muted">Chapters open on the publisher's own site.</span>
+            <a class="btn btn-sm btn-light" href="${esc(publisher.url)}" target="_blank" rel="noopener noreferrer"><i class="fa fa-external-link"></i> Open the book page</a></div></div>`;
+          body = card(`${bookLabel(book)} · ${publisherLabel(publisher)}`, head + rows, { icon: "fa-book", flush: true });
+        }
+        view.innerHTML = filters + body;
+        const classSel = view.querySelector("#obClass");
+        if (classSel) classSel.addEventListener("change", () => { classNo = Number(classSel.value); bookId = ""; publisherId = ""; paint(); });
+        view.querySelector("#obBook").addEventListener("change", (e) => { bookId = e.target.value; publisherId = ""; paint(); });
+        view.querySelector("#obPublisher").addEventListener("change", (e) => { publisherId = e.target.value; paint(); });
+      };
+      paint();
+    },
+
     async library(view, path) {
       const data = await MPS.get(path);
       const issued = table(
