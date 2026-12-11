@@ -67,8 +67,14 @@
     const pendingTotal = Object.values(p).reduce((a, b) => a + b, 0);
     const office = ctx && ctx.role === "accountant";
     const approvalsHash = office ? "#school-approvals" : "#approvals";
-    const feeReport = office ? "#report" : "";
-    const feeCollect = office ? "#collect" : "";
+    const complaints = d.complaints || { pending: p.complaints || 0, resolved: 0, total: p.complaints || 0, categories: [] };
+    const complaintDetail = (complaints.categories || []).filter((row) => row.count)
+      .map((row) => `<span>${esc(row.name)}</span> ${row.count}`).join(" · ");
+    const middle = office
+      ? `${stat("Fee Collected (month)", money(d.fees.collected_month), { icon: "fa-inr", tone: "info", sub: `Today ${money(d.fees.collected_today)}`, href: "#report" })}
+        ${stat("Total Dues", d.fees.dues_total != null ? money(d.fees.dues_total) : "By class", { icon: "fa-exclamation-circle", tone: "info", sub: "All students", href: "#collect", attrs: 'data-collect-all="1"' })}`
+      : `${stat("Pending Complains", complaints.pending, { icon: "fa-comments-o", tone: complaints.pending ? "warn" : "ok", sub: "Open", href: "#complaints" })}
+        ${stat("Complains", complaints.total, { icon: "fa-comments-o", tone: "info", sub: complaintDetail || "No complaints.", href: "#complaints" })}`;
     view.innerHTML = `
       <div class="welcome"><div><h2>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, Principal</h2>
         <p>${esc(d.weekday)}, ${fmtDate(d.today)}${d.is_holiday ? " &middot; Holiday" : ""}</p></div>
@@ -78,8 +84,7 @@
       <div class="grid grid-4">
         ${stat("Students Present", `${d.present} / ${d.students_total}`, { icon: "fa-users", tone: d.classes_marked < d.classes.length ? "warn" : "ok", sub: `${d.absent} absent &middot; ${d.classes_marked}/${d.classes.length} classes marked`, href: "#attendance-report" })}
         ${stat("Teachers Present", d.teachers_recorded ? `${d.teachers_present} / ${d.teachers_total}` : "Not marked", { icon: "fa-user-circle", tone: d.teachers_marked ? "ok" : d.teachers_recorded ? "warn" : "danger", sub: d.teachers_marked ? `${d.teachers_absent} absent` : (d.teachers_recorded ? `${d.teachers_total - d.teachers_recorded} not marked` : "Mark now"), href: d.teachers_recorded ? "#teacher-report" : "#teacher-attendance" })}
-        ${stat("Fee Collected (month)", money(d.fees.collected_month), { icon: "fa-inr", tone: "info", sub: `Today ${money(d.fees.collected_today)}`, href: feeReport || undefined })}
-        ${stat("Total Dues", d.fees.dues_total != null ? money(d.fees.dues_total) : "By class", { icon: "fa-exclamation-circle", tone: "info", sub: feeCollect ? "All students" : "Opened with the class in Collect Fee", href: feeCollect || undefined, attrs: feeCollect ? 'data-collect-all="1"' : "" })}
+        ${middle}
         ${stat("Pending Approvals", pendingTotal, { icon: "fa-check-circle", tone: pendingTotal ? "warn" : "ok", sub: "Open", href: approvalsHash })}
       </div>
       <div class="grid grid-side">
