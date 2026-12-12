@@ -128,6 +128,34 @@ function panelDignityHi(text) {
   return hi.filter(Boolean).join(" और ");
 }
 
+/** Pitru Dosha detail sentences (BPHS 83.20-30), as the backend writes them. */
+const PANEL_PITRU_HI = new Map([
+  ["Debilitated Sun in a Saturn navamsa sits in the 5th, hemmed in by malefics", "शनि के नवांश में नीच सूर्य पंचम भाव में है, पाप ग्रहों से घिरा हुआ"],
+  ["Sun as lord of the 5th sits in a trikona with a malefic, hemmed in and aspected by malefics", "पंचमेश सूर्य किसी पाप ग्रह के साथ त्रिकोण में है, पाप ग्रहों से घिरा और उनकी दृष्टि में"],
+  ["Jupiter is in Leo, the lord of the 5th is with the Sun, and malefics occupy the lagna and the 5th", "गुरु सिंह राशि में है, पंचमेश सूर्य के साथ है, और लग्न तथा पंचम में पाप ग्रह हैं"],
+  ["A weak lagna lord sits in the 5th, the lord of the 5th is combust, and malefics occupy the lagna and the 5th", "दुर्बल लग्नेश पंचम में है, पंचमेश अस्त है, और लग्न तथा पंचम में पाप ग्रह हैं"],
+  ["The lords of the 5th and 10th exchange houses, and malefics occupy the lagna and the 5th", "पंचमेश और दशमेश का परस्पर भाव-परिवर्तन है, और लग्न तथा पंचम में पाप ग्रह हैं"],
+  ["Mars as lord of the 10th is with the lord of the 5th, and malefics occupy the lagna, the 5th and the 10th", "दशमेश मंगल पंचमेश के साथ है, और लग्न, पंचम तथा दशम में पाप ग्रह हैं"],
+  ["The lord of the 10th is in the 6th, 8th or 12th, Jupiter is in a malefic sign, and the lords of the lagna and the 5th are with malefics", "दशमेश षष्ठ, अष्टम या द्वादश में है, गुरु पाप ग्रह की राशि में है, और लग्नेश तथा पंचमेश पाप ग्रहों के साथ हैं"],
+  ["Sun is in the lagna, Mars and Saturn in the 5th, Rahu in the 8th and Jupiter in the 12th", "सूर्य लग्न में, मंगल और शनि पंचम में, राहु अष्टम में और गुरु द्वादश में है"],
+  ["Sun is in the 8th, Saturn in the 5th, the lord of the 5th is with Rahu, and a malefic occupies the lagna", "सूर्य अष्टम में, शनि पंचम में, पंचमेश राहु के साथ है, और लग्न में पाप ग्रह है"],
+  ["The lord of the 12th is in the lagna, the lord of the 8th in the 5th and the lord of the 10th in the 8th", "द्वादशेश लग्न में, अष्टमेश पंचम में और दशमेश अष्टम में है"],
+  ["The lord of the 6th is in the 5th, the lord of the 10th in the 6th, and Jupiter is with Rahu", "षष्ठेश पंचम में, दशमेश षष्ठ में है, और गुरु राहु के साथ है"],
+  ["None of the eleven curse-of-father combinations of BPHS 83 is in this chart", "इस कुंडली में बृहत् पाराशर होरा शास्त्र अध्याय 83 के ग्यारह पितृ-शाप योगों में से कोई नहीं है"]
+]);
+
+const PANEL_MONTH_HI = {
+  jan: "जनवरी", feb: "फ़रवरी", mar: "मार्च", apr: "अप्रैल", may: "मई", jun: "जून",
+  jul: "जुलाई", aug: "अगस्त", sep: "सितंबर", oct: "अक्टूबर", nov: "नवंबर", dec: "दिसंबर"
+};
+
+function panelDateHi(day, month, year) {
+  const name = PANEL_MONTH_HI[String(month || "").toLowerCase()];
+  return name ? `${Number(day)} ${name} ${year}` : "";
+}
+
+const PANEL_SET_NOUN_HI = { planet: "ग्रह", benefic: "शुभ ग्रह", malefic: "पाप ग्रह" };
+
 function panelDetailHi(text) {
   const line = String(text || "").trim().replace(/\.$/, "").replace(/[–—]/g, "-");
   const sentences = line.split(/\.\s+(?=[A-Z])/);
@@ -139,7 +167,38 @@ function panelDetailHi(text) {
         .join(" ");
     }
   }
-  let match = line.match(/^Lords of houses (\d+) and (\d+) \((.+?) and (.+?)\) are together in house (\d+)$/i);
+  if (PANEL_PITRU_HI.has(line)) return `अर्थात् ${PANEL_PITRU_HI.get(line)}।`;
+  let match = line.match(/^Transit Saturn is in ([A-Za-z]+), the (\d+(?:st|nd|rd|th)) from the Moon in ([A-Za-z]+)$/i);
+  if (match) {
+    const sat = PANEL_SIGN_HI[match[1].toLowerCase()];
+    const moon = PANEL_SIGN_HI[match[3].toLowerCase()];
+    const ord = ordHi(match[2]);
+    return sat && moon && ord ? `अर्थात् गोचर में शनि ${sat} में है, जो चंद्र राशि ${moon} से ${ord} है।` : "";
+  }
+  match = line.match(/^This Sade Sati runs from (\d{1,2}) ([A-Za-z]{3}) (\d{4}) to (\d{1,2}) ([A-Za-z]{3}) (\d{4})$/i);
+  if (match) {
+    const from = panelDateHi(match[1], match[2], match[3]);
+    const to = panelDateHi(match[4], match[5], match[6]);
+    return from && to ? `यह साढ़े साती ${from} से ${to} तक है।` : "";
+  }
+  match = line.match(/^This Sade Sati began on (\d{1,2}) ([A-Za-z]{3}) (\d{4})$/i);
+  if (match) {
+    const from = panelDateHi(match[1], match[2], match[3]);
+    return from ? `यह साढ़े साती ${from} को आरंभ हुई।` : "";
+  }
+  match = line.match(/^No (planet|benefic|malefic) aspects ([A-Za-z]+)$/i);
+  if (match) {
+    const target = panelPlanetHi(match[2]);
+    const noun = PANEL_SET_NOUN_HI[match[1].toLowerCase()];
+    return target ? `अर्थात् ${target} पर किसी ${noun} की दृष्टि नहीं।` : "";
+  }
+  match = line.match(/^([A-Za-z]+(?:, [A-Za-z]+)*) aspects? ([A-Za-z]+)$/i);
+  if (match) {
+    const names = panelPlanetListHi(match[1]);
+    const target = panelPlanetHi(match[2]);
+    if (names && target) return `अर्थात् ${target} पर ${names} की दृष्टि है।`;
+  }
+  match = line.match(/^Lords of houses (\d+) and (\d+) \((.+?) and (.+?)\) are together in house (\d+)$/i);
   if (match) {
     const a = panelPlanetHi(match[3]);
     const b = panelPlanetHi(match[4]);
@@ -200,8 +259,8 @@ function panelDetailHi(text) {
     const nak = chartText(match[2].trim());
     return name && nak && !/[A-Za-z]{3,}/.test(nak) ? `अर्थात् ${name} का नक्षत्र ${nak} है।` : "";
   }
-  match = line.match(/^No planet in houses \[?([\d,\s]+)\]?$/i);
-  if (match) return `अर्थात् भाव ${match[1].trim()} में कोई ग्रह नहीं।`;
+  match = line.match(/^No (planet|benefic|malefic) in houses? \[?([\d,\s]+)\]?$/i);
+  if (match) return `अर्थात् भाव ${match[2].trim()} में कोई ${PANEL_SET_NOUN_HI[match[1].toLowerCase()]} नहीं।`;
   match = line.match(/^(.+?) - all (odd|even) signs$/i);
   if (match) {
     const places = match[1].split(/\s*,\s*/).map(panelSignPlaceHi);
@@ -267,15 +326,16 @@ function panelDetailHi(text) {
     const flag = match[3].toLowerCase() === "yes" ? "गंडमूल है" : "गंडमूल नहीं है";
     return `अर्थात् ${name} का जन्म नक्षत्र ${nak} ${flag}।`;
   }
-  match = line.match(/^No planet in the (.+?) house from (.+)$/i);
+  match = line.match(/^No (planet|benefic|malefic) in the (.+?) house from (.+)$/i);
   if (match) {
-    const from = panelPlanetHi(match[2]);
-    const ords = (String(match[1]).match(/\d+(?:st|nd|rd|th)/gi) || []).map(ordHi);
+    const noun = PANEL_SET_NOUN_HI[match[1].toLowerCase()];
+    const from = panelPlanetHi(match[3]);
+    const ords = (String(match[2]).match(/\d+(?:st|nd|rd|th)/gi) || []).map(ordHi);
     if (!from || !ords.length || ords.some((item) => !item)) return "";
     const list = ords.length === 1
       ? ords[0]
       : `${ords.slice(0, -1).join(", ")} और ${ords[ords.length - 1]}`;
-    return `अर्थात् ${from} से ${list} भाव में कोई ग्रह नहीं।`;
+    return `अर्थात् ${from} से ${list} भाव में कोई ${noun} नहीं।`;
   }
   return "";
 }

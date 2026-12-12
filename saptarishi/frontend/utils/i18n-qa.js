@@ -17,6 +17,7 @@
   }
 
   const EXACT = new Map([
+    ["Mangalik (Mangal Dosha) is when Mars sits in house 1, 4, 7, 8, or 12 from Lagna and no benefic aspects Mars (BPHS 80.47).", "मांगलिक (मंगल दोष) तब होता है जब मंगल लग्न से भाव 1, 4, 7, 8 या 12 में हो और मंगल पर किसी शुभ ग्रह की दृष्टि न हो (बृहत् पाराशर होरा शास्त्र 80.47)।"],
     ["What is Dasha?", "दशा क्या है?"],
     ["What is Paya?", "पाया क्या है?"],
     ["What is Gold (Swarna) Paya?", "सुवर्ण पाया क्या है?"],
@@ -101,6 +102,7 @@
   }));
 
   const LEFT = {
+    "shukra-manglik": "शुक्र-मांगलिक",
     "chandra grahan yoga": "चंद्र ग्रहण योग",
     "maha bhagya yoga": "महाभाग्य योग",
     "viparita raja yoga": "विपरीत राज योग",
@@ -118,6 +120,11 @@
   };
 
   const GLOSS = {
+    "victory over enemies, debts and illness": "शत्रु, ऋण और रोग पर विजय",
+    "long life, courage and steady prosperity": "दीर्घायु, साहस और स्थिर समृद्धि",
+    "careful spending, savings and independence": "सोच-समझकर खर्च, बचत और स्वतंत्रता",
+    "Mars presses on love and married life": "प्रेम और वैवाहिक जीवन पर मंगल का दबाव",
+    "Saturn's seven-and-a-half-year passage over the Moon": "चंद्र पर शनि का साढ़े सात वर्ष का गोचर",
     "courage, command, and physical vitality": "साहस, नेतृत्व और शारीरिक बल",
     "inner courage and drive": "आंतरिक साहस और प्रेरणा",
     "sharp intellect and eloquent speech": "तीक्ष्ण बुद्धि और प्रभावशाली वाणी",

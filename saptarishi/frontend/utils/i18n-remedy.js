@@ -18,6 +18,50 @@
 
   const PAIRS = [
     [
+      "Mars in the 1st, 4th, 7th, 8th or 12th from the lagna, with no benefic aspecting Mars (BPHS 80.47)",
+      "लग्न से प्रथम, चतुर्थ, सप्तम, अष्टम या द्वादश भाव में मंगल, और मंगल पर किसी शुभ ग्रह की दृष्टि नहीं (बृहत् पाराशर होरा शास्त्र 80.47)।"
+    ],
+    [
+      "Mars in the 1st, 4th, 7th, 8th or 12th from the Moon, with no benefic aspecting Mars",
+      "चंद्र से प्रथम, चतुर्थ, सप्तम, अष्टम या द्वादश भाव में मंगल, और मंगल पर किसी शुभ ग्रह की दृष्टि नहीं।"
+    ],
+    [
+      "Mars in the 1st, 4th, 7th, 8th or 12th from Venus, with no benefic aspecting Mars",
+      "शुक्र से प्रथम, चतुर्थ, सप्तम, अष्टम या द्वादश भाव में मंगल, और मंगल पर किसी शुभ ग्रह की दृष्टि नहीं।"
+    ],
+    [
+      "You have Mangal Dosha counted from Venus in your chart. Mars sits in a sensitive place from Venus, the planet of love and marriage, so attraction runs strong and quarrels can flare quickly. Patience in close relationships, and a partner whose chart carries the same Mars placement, soften this.",
+      "आपकी कुंडली में शुक्र से गिना गया मंगल दोष है। प्रेम और विवाह के ग्रह शुक्र से मंगल संवेदनशील स्थान पर है, इसलिए आकर्षण प्रबल रहता है और झगड़े जल्दी भड़क सकते हैं। निकट संबंधों में धैर्य, और ऐसा जीवनसाथी जिसकी कुंडली में मंगल की यही स्थिति हो, इसे शांत करते हैं।"
+    ],
+    [
+      "no planet other than the Sun with the Moon, in the 2nd or 12th from the Moon, or in a kendra from the lagna or the Moon; Rahu and Ketu are not counted (BPHS 36.13, Jataka Parijata 7)",
+      "सूर्य के अतिरिक्त कोई ग्रह चंद्र के साथ, चंद्र से द्वितीय या द्वादश भाव में, या लग्न अथवा चंद्र से केंद्र में नहीं; राहु और केतु नहीं गिने जाते (बृहत् पाराशर होरा शास्त्र 36.13, जातक पारिजात 7)।"
+    ],
+    [
+      "one of the eleven curse-of-father births in BPHS 83.20-30, such as a debilitated Sun hemmed in by malefics in the 5th, or the lords of the 5th and 10th in exchange with malefics in the lagna and the 5th",
+      "बृहत् पाराशर होरा शास्त्र 83.20-30 के ग्यारह पितृ-शाप योगों में से कोई एक, जैसे पंचम भाव में पाप ग्रहों से घिरा नीच सूर्य, या पंचमेश और दशमेश का परिवर्तन जब लग्न और पंचम में पाप ग्रह हों।"
+    ],
+    [
+      "Saturn is passing over your natal Moon sign, the seven and a half years known as Sade Sati. Work, health and family duties can feel heavier, and results come slower than you would like. Steady effort, patience and service to others carry you through.",
+      "शनि आपकी जन्म चंद्र राशि के ऊपर से गुजर रहा है। यही साढ़े सात वर्ष साढ़े साती कहलाते हैं। कार्य, स्वास्थ्य और परिवार के दायित्व भारी लग सकते हैं, और फल अपेक्षा से धीमे आते हैं। निरंतर प्रयास, धैर्य और दूसरों की सेवा आपको पार ले जाते हैं।"
+    ],
+    [
+      "transit Saturn in the 12th, 1st or 2nd sign from the natal Moon (Phala Deepika 26.22-23)",
+      "गोचर शनि जन्म चंद्र से द्वादश, प्रथम या द्वितीय राशि में (फलदीपिका 26.22-23)।"
+    ],
+    [
+      "In this first phase Saturn is in the 12th from the Moon. Phala Deepika speaks of tiring, fruitless effort and money lost to others, so watch spending and avoid risky ventures.",
+      "इस पहले चरण में शनि चंद्र से द्वादश में है। फलदीपिका थकाने वाले, निष्फल श्रम और दूसरों के हाथ धन जाने की बात कहती है, इसलिए खर्च पर ध्यान दें और जोखिम भरे काम से बचें।"
+    ],
+    [
+      "In this middle phase Saturn is on the Moon sign itself. Phala Deepika speaks of illness and grief in the family, so look after your health and your elders.",
+      "इस मध्य चरण में शनि स्वयं चंद्र राशि पर है। फलदीपिका रोग और परिवार में शोक की बात कहती है, इसलिए अपने स्वास्थ्य और बड़ों का ध्यान रखें।"
+    ],
+    [
+      "In this last phase Saturn is in the 2nd from the Moon. Phala Deepika speaks of strain on wealth and on children, so keep savings steady and stay close to family.",
+      "इस अंतिम चरण में शनि चंद्र से द्वितीय में है। फलदीपिका धन और संतान पर दबाव की बात कहती है, इसलिए बचत स्थिर रखें और परिवार के निकट रहें।"
+    ],
+    [
       "You have Pitru Dosha in your chart. It is a memory of ancestral duty, not a curse. You may see delays with children, repeating family strain, or progress that feels blocked despite honest work.",
       "आपकी कुंडली में पितृ दोष है। यह पूर्वजों के कर्तव्य की स्मृति है, शाप नहीं। संतान में देरी, परिवार में बार-बार तनाव, या ईमानदार परिश्रम के बावजूद रुकी हुई प्रगति दिख सकती है।"
     ],
@@ -356,6 +400,12 @@
     "surya grahan dosha": "सूर्य ग्रहण दोष",
     "chandra grahan dosha": "चंद्र ग्रहण दोष",
     "pitru dosha": "पितृ दोष",
+    "mangal dosha (from venus)": "मंगल दोष (शुक्र से)",
+    "mangal dosha (from moon)": "मंगल दोष (चंद्र से)",
+    "sade sati": "साढ़े साती",
+    "sade sati (rising)": "साढ़े साती (प्रथम चरण)",
+    "sade sati (peak)": "साढ़े साती (मध्य चरण)",
+    "sade sati (setting)": "साढ़े साती (अंतिम चरण)",
     "shani dosha": "शनि दोष",
     "guru chandal dosha": "गुरु चांडाल दोष",
     "angarak dosha": "अंगारक दोष",
