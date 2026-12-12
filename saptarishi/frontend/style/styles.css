@@ -6990,12 +6990,55 @@ body.kundali-page #results .house-planets-sheet__table.kundali-table td {
   margin: 0.35rem 0 0.55rem 0.15rem;
 }
 
-.house-planets-sheet__sources-label {
-  margin: 0 0 0.35rem;
+.house-planets-sheet__sources-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.35;
   color: var(--color-text-muted, #5a6578);
+  text-align: left;
+  cursor: pointer;
+}
+
+.house-planets-sheet__sources-toggle::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-top: 0.28em solid transparent;
+  border-bottom: 0.28em solid transparent;
+  border-left: 0.38em solid currentColor;
+  transform: rotate(0deg);
+}
+
+.house-planets-sheet__sources.is-open .house-planets-sheet__sources-toggle::before {
+  transform: rotate(90deg);
+}
+
+.house-planets-sheet__sources-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.house-planets-sheet__sources-body {
+  margin-top: 0.35rem;
+}
+
+.house-planets-sheet__sources-body[hidden] {
+  display: none;
+}
+
+@media print {
+  .house-planets-sheet__sources-body[hidden] {
+    display: block !important;
+  }
 }
 
 .house-planets-sheet__source {

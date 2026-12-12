@@ -3165,19 +3165,43 @@ function sourceNote(label, text) {
   return line;
 }
 
+/** Only one Sources of Truth block stays open. */
+function closeOtherProsConsSources(keep) {
+  document.querySelectorAll(".house-planets-sheet__sources.is-open").forEach((other) => {
+    if (other === keep) return;
+    other.classList.remove("is-open");
+    const toggle = other.querySelector(":scope > .house-planets-sheet__sources-toggle");
+    const body = other.querySelector(":scope > .house-planets-sheet__sources-body");
+    if (toggle) toggle.setAttribute("aria-expanded", "false");
+    if (body) body.hidden = true;
+  });
+}
+
 /** Book, version, author and publisher, page, paragraph, the line, and the full paragraph. */
 function appendProsConsSources(li, item) {
   const sources = item && typeof item === "object" && !Array.isArray(item) ? item.sources : null;
   if (!Array.isArray(sources) || !sources.length) return;
   const wrap = document.createElement("div");
   wrap.className = "house-planets-sheet__sources";
-  const heading = document.createElement("div");
-  heading.className = "house-planets-sheet__sources-label";
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "house-planets-sheet__sources-toggle";
+  toggle.setAttribute("aria-expanded", "false");
   const count = sources.length;
-  heading.textContent = chartText(
+  toggle.textContent = chartText(
     count === 1 ? "Sources of Truth · From 1 book" : `Sources of Truth · From ${count} books`
   );
-  wrap.appendChild(heading);
+  const body = document.createElement("div");
+  body.className = "house-planets-sheet__sources-body";
+  body.hidden = true;
+  toggle.addEventListener("click", () => {
+    const open = body.hidden;
+    if (open) closeOtherProsConsSources(wrap);
+    body.hidden = !open;
+    wrap.classList.toggle("is-open", open);
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  wrap.append(toggle, body);
   sources.forEach((source, index) => {
     if (!source || typeof source !== "object") return;
     const block = document.createElement("div");
@@ -3206,7 +3230,7 @@ function appendProsConsSources(li, item) {
     if (printedOnly) {
       block.appendChild(sourceNote("Paragraph from book:", ` ${original}`));
       appendNotes();
-      wrap.appendChild(block);
+      body.appendChild(block);
       return;
     }
     const line = pick("line");
@@ -3230,9 +3254,9 @@ function appendProsConsSources(li, item) {
       block.appendChild(printed);
     }
     appendNotes();
-    wrap.appendChild(block);
+    body.appendChild(block);
   });
-  if (wrap.children.length > 1) li.appendChild(wrap);
+  if (body.children.length) li.appendChild(wrap);
 }
 
 /** Render a Pros/Cons line; yoga/dosh lines get an i-button after the match name. */
