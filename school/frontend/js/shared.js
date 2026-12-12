@@ -151,7 +151,7 @@
         <span class="badge ${d.whatsapp_group ? "success" : "danger"}">WhatsApp group name: ${d.whatsapp_group ? `<b>${esc(d.whatsapp_group)}</b>` : "No WhatsApp group set"}</span></div>
       ${card(`${d.class_label} · ${weekday(d.date)}, ${fmtDate(d.date)}`, `<div class="table-wrap"><table class="table diary-table"><thead><tr><th>Subject</th><th>Classwork (CW)</th><th>Homework (HW)</th></tr></thead>
           <tbody>${rows}<tr data-row="extra"><td><input name="subject" placeholder="Other subject"></td><td><input name="cw" placeholder="CW"></td><td><input name="hw" placeholder="HW"></td></tr></tbody></table></div>
-          <div class="sticky-bar static"><span class="small muted">${esc(d.send_note)} Leave CW or HW empty to send NO CW or NO HW in bold.</span><button class="btn" id="send"><i class="fa fa-clock-o"></i> Save to Queue</button></div>`,
+          <div class="sticky-bar static"><span class="small muted">${esc(d.send_note)} <span>Leave CW or HW empty to send NO CW or NO HW in bold.</span>${(d.exam_subjects || []).length ? ` <span>A subject in today's exam time sends Exam is going instead of NO CW and NO HW.</span>` : ""}</span><button class="btn" id="send"><i class="fa fa-clock-o"></i> Save to Queue</button></div>`,
           { icon: "fa-pencil-square-o", flush: true })}
       ${d.queued_message ? card("Queued WhatsApp Message", `<div class="preview-box" id="queued">${esc(d.queued_message)}</div>`, { icon: "fa-whatsapp" }) : ""}`;
 
@@ -167,15 +167,17 @@
       const preview = view.querySelector("#queued");
       if (!preview || !d.queued_message) return;
       let text = d.queued_message;
+      const exam = new Set((d.exam_subjects || []).map((subject) => String(subject).toLowerCase()));
       collect().forEach((entry) => {
-        const cw = entry.cw || "*NO CW*";
-        const hw = entry.hw || "*NO HW*";
+        const onExam = exam.has(entry.subject.toLowerCase());
+        const cw = entry.cw || (onExam ? "*Exam is going*" : "*NO CW*");
+        const hw = entry.hw || (onExam ? "*Exam is going*" : "*NO HW*");
         const pattern = new RegExp(`(\\*${entry.subject.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\*[^\n]*\\n)CW - [^\\n]*\\nHW - [^\\n]*`);
         if (pattern.test(text)) {
           text = text.replace(pattern, `$1CW - ${cw}\nHW - ${hw}`);
           return;
         }
-        if (!entry.cw && !entry.hw) return;
+        if (!entry.cw && !entry.hw && !onExam) return;
         const block = `*${entry.subject}*\nCW - ${cw}\nHW - ${hw}`;
         const splitAt = text.lastIndexOf("\n\n");
         const tail = splitAt >= 0 ? text.slice(splitAt + 2) : "";
