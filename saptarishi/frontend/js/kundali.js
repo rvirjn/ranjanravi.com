@@ -1983,6 +1983,7 @@ function formatChartPlanetDegree(deg) {
 }
 
 function chartPlanetDignityKind(entry) {
+  if (isChartYesFlag(entry?.exalted_sign)) return "exalted";
   const dignity = normalizeText(entry?.planet_dignity);
   if (dignity === "exalted") return "exalted";
   if (dignity === "debilitated") return "debilitated";
@@ -3987,6 +3988,7 @@ function chartPlanetEntryFromPayloadPlanet(p, planetOrder) {
     planet_status_in_rashi:
       p.planet_status_in_rashi || p.planet_relation_with_rashi_lord,
     planet_dignity: p.planet_dignity || "",
+    exalted_sign: p.exalted_sign || "",
     deep_exaltation: p.deep_exaltation || "",
     deep_debilitation: p.deep_debilitation || "",
     retrograde: p.retrograde,
