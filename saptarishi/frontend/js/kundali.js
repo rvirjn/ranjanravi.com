@@ -3165,18 +3165,6 @@ function sourceNote(label, text) {
   return line;
 }
 
-/** Only one Sources of Truth block stays open. */
-function closeOtherProsConsSources(keep) {
-  document.querySelectorAll(".house-planets-sheet__sources.is-open").forEach((other) => {
-    if (other === keep) return;
-    other.classList.remove("is-open");
-    const toggle = other.querySelector(":scope > .house-planets-sheet__sources-toggle");
-    const body = other.querySelector(":scope > .house-planets-sheet__sources-body");
-    if (toggle) toggle.setAttribute("aria-expanded", "false");
-    if (body) body.hidden = true;
-  });
-}
-
 /** Book, version, author and publisher, page, paragraph, the line, and the full paragraph. */
 function appendProsConsSources(li, item) {
   const sources = item && typeof item === "object" && !Array.isArray(item) ? item.sources : null;
@@ -3196,7 +3184,6 @@ function appendProsConsSources(li, item) {
   body.hidden = true;
   toggle.addEventListener("click", () => {
     const open = body.hidden;
-    if (open) closeOtherProsConsSources(wrap);
     body.hidden = !open;
     wrap.classList.toggle("is-open", open);
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
