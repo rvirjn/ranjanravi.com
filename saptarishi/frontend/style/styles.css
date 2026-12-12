@@ -6832,9 +6832,13 @@ body.premium-modal-open {
   line-height: 1.35;
 }
 
-.house-planets-sheet__calc-btn {
-  width: 1.05rem;
-  height: 1.05rem;
+/* How the sheet % adds up, under the title: planet row columns, or the house equation. */
+.house-planets-sheet__split {
+  flex-basis: 100%;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text-muted);
 }
 
 .house-planets-sheet__table-wrap {
@@ -8332,7 +8336,6 @@ body.kundali-page:has(#birth-form[hidden]) #summary-table td {
   background: var(--color-primary-hover, #163054);
 }
 
-.house-planets-sheet__calc-print,
 .kundali-print-closer {
   display: none;
 }
@@ -8484,15 +8487,6 @@ body.kundali-page:has(#birth-form[hidden]) #summary-table td {
     align-items: flex-end;
   }
 
-  body.kundali-page .house-planets-sheet__calc-print {
-    display: block;
-    max-width: 16rem;
-    font-size: 8pt;
-    font-weight: 600;
-    line-height: 1.35;
-    text-align: right;
-    white-space: normal;
-  }
 
   body.kundali-page .house-planets-sheet__head,
   body.kundali-page .kundali-open-card__head,

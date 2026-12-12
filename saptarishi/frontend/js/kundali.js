@@ -1060,7 +1060,7 @@ function formatPlanetStrengthVerificationTitle(rowData) {
   const lines = [];
   const components = adj.components;
   if (components && typeof components === "object") {
-    for (const key of ["rashi_dignity", "house_placement", "nakshatra", "other"]) {
+    for (const key of ["rashi_dignity", "house_placement", "nakshatra", "graha_bala", "other"]) {
       const row = components[key];
       if (!row || typeof row.score !== "number") continue;
       const label = chartText(row.label || key);
@@ -1087,6 +1087,25 @@ function formatPlanetStrengthVerificationTitle(rowData) {
   }
   lines.push(`= ${total}`);
   return lines.join("\n");
+}
+
+/**
+ * ``6 (Base) + 50 (In House Rashi) − 19 (Malefic 6/8/12) = 37%`` from ``strength_split``:
+ * each term is the sum of the (+n) numbers that column shows in this planet's row.
+ */
+function formatPlanetStrengthSplitText(rowData) {
+  const parts = rowData?.strength_adjustments?.strength_split;
+  if (!Array.isArray(parts) || !parts.length) return "";
+  const total = parts.find((part) => part?.key === "total");
+  if (typeof total?.value !== "number") return "";
+  let text = "";
+  for (const part of parts) {
+    if (!part || part.key === "total" || typeof part.value !== "number") continue;
+    const term = `${Math.abs(part.value)} (${chartText(String(part.label || part.key))})`;
+    if (!text) text = part.value < 0 ? `− ${term}` : term;
+    else text += part.value < 0 ? ` − ${term}` : ` + ${term}`;
+  }
+  return text ? `${text} = ${total.value}%` : "";
 }
 
 /** Format a strength % change for display in brackets, e.g. ``(+100)`` or ``(-50)``. */
@@ -1137,7 +1156,14 @@ const STRENGTH_RULE_FALLBACK_LABELS = {
   planets_conjunction: "Conjunction",
   incoming_aspect: "Aspect",
   good_karakwaqt: "Good Karakwaqt",
-  bad_karakwaqt: "Bad Karakwaqt"
+  bad_karakwaqt: "Bad Karakwaqt",
+  dig_bala: "Dig Bala",
+  dig_bala_nil: "Dig Bala Nil",
+  chesta_bala: "Chesta Bala",
+  kaala_bala: "Kaala Bala",
+  paksha_bala: "Paksha Bala",
+  bhava_strong: "Strong House",
+  bhava_weak: "Weak House"
 };
 
 /** All non-zero strength rules for one planets-table column. */
@@ -1168,6 +1194,18 @@ function appendPlanetsTableCellWithStrengthRules(td, rowData, columnKey, mainTex
       appendStrengthPercentChangeLabel(mainEl, rule.value);
     }
     td.appendChild(mainEl);
+    return;
+  }
+
+  // Dig / Chesta Bala: each rule line already names the bala, so skip the joined summary.
+  if (columnKey === "graha_bala" && rules.length) {
+    for (const rule of rules) {
+      const line = document.createElement("div");
+      line.className = "planets-strength-rule-line";
+      line.textContent = formatStrengthRuleDisplayLabel(rule);
+      appendStrengthPercentChangeLabel(line, rule.value);
+      td.appendChild(line);
+    }
     return;
   }
 
@@ -2075,7 +2113,7 @@ function appendPlanetsPlanetCell(tr, rowData, cellStyles) {
   tr.appendChild(td);
 }
 
-/** Degree column: degree, then baladi_avastha band %, then retro/combustion. */
+/** Degree column: degree, then the Baladi Avastha base (``Base 25 (Youth)``), then retro/combustion. */
 function appendPlanetsDegreeCell(tr, rowData, cellStyles) {
   const td = document.createElement("td");
   const mainEl = document.createElement("div");
@@ -2086,7 +2124,7 @@ function appendPlanetsDegreeCell(tr, rowData, cellStyles) {
   if (baladiAvastha) {
     const bandEl = document.createElement("div");
     bandEl.className = "planets-planet-strength";
-    bandEl.textContent = baladiAvastha;
+    bandEl.textContent = chartText(baladiAvastha);
     td.appendChild(bandEl);
   }
   for (const rule of getStrengthRulesForTableColumn(rowData, "degree")) {
@@ -2112,7 +2150,9 @@ function appendPlanetsConjunctionCell(tr, rowData) {
   for (const line of text.split("\n").map((part) => part.trim()).filter(Boolean)) {
     const lineEl = document.createElement("div");
     lineEl.className = "planets-strength-main";
-    lineEl.textContent = chartText(line);
+    const match = line.match(/^(.*?)\s*\(([+-]?\d+)\)$/);
+    lineEl.textContent = chartText(match ? match[1] : line);
+    if (match) appendStrengthPercentChangeLabel(lineEl, Number(match[2]));
     td.appendChild(lineEl);
   }
   tr.appendChild(td);
@@ -2258,6 +2298,7 @@ const KUNDALI_PLANETS_TABLE_COLUMNS_WITH_STRENGTH_BREAKDOWN = {
   karakwaqt: "karakwaqt",
   is_planet_in_6_8_12_house: "is_planet_in_6_8_12_house",
   benefic_position: "benefic_position",
+  graha_bala: "graha_bala",
   is_planet_at_death_degree: "is_planet_at_death_degree"
 };
 
@@ -2274,6 +2315,7 @@ const KUNDALI_PLANETS_TABLE_COLUMNS = [
   { key: "karakwaqt", header: "Karakwaqt", qaKey: "karakwaqt" },
   { key: "is_planet_in_6_8_12_house", header: "Malefic 6/8/12", qaKey: "malefic_6_8_12" },
   { key: "benefic_position", header: "Benefic 1/5/9", qaKey: "benefic_position" },
+  { key: "graha_bala", header: "Dig / Chesta Bala" },
   { key: "navatara", header: "Nakshatra navatara", qaKey: "nakshatra_navatara" },
   { key: "degree", header: "Degree" },
   { key: "is_planet_at_death_degree", header: "Death Degree", qaKey: "death_degree" },
@@ -2553,6 +2595,8 @@ function listPlanetStatusRows(rows) {
     .sort((a, b) => {
       const ds = planetRowStrengthSortValue(b) - planetRowStrengthSortValue(a);
       if (ds !== 0) return ds;
+      const dn = (Number(b?.naisargika_bala) || 0) - (Number(a?.naisargika_bala) || 0);
+      if (dn !== 0) return dn;
       const ak = normalizeText(a?.planet);
       const bk = normalizeText(b?.planet);
       return (rank.get(ak) ?? 99) - (rank.get(bk) ?? 99);
@@ -2718,6 +2762,13 @@ function createPlanetStatusSheetElement(rowData, allRows, descriptions) {
     pct.className = "house-planets-sheet__pct";
     pct.textContent = strengthText;
     head.appendChild(pct);
+  }
+  const splitText = formatPlanetStrengthSplitText(rowData);
+  if (splitText) {
+    const split = document.createElement("div");
+    split.className = "house-planets-sheet__split";
+    split.textContent = splitText;
+    head.appendChild(split);
   }
 
   const tableWrap = document.createElement("div");
@@ -3356,15 +3407,14 @@ function createHousePlanetsSheetElement(houseNum, strengthText, houseRows, descr
     pct.className = "house-planets-sheet__pct";
     pct.textContent = strengthText;
     pctWrap.appendChild(pct);
+    head.appendChild(pctWrap);
     const equation = chartText(formatHouseStatusStrengthBreakdown(rows));
     if (equation) {
-      pctWrap.appendChild(createHouseStrengthInfoButton(equation));
-      const printed = document.createElement("span");
-      printed.className = "house-planets-sheet__calc-print";
-      printed.textContent = equation;
-      pctWrap.appendChild(printed);
+      const split = document.createElement("div");
+      split.className = "house-planets-sheet__split";
+      split.textContent = equation;
+      head.appendChild(split);
     }
-    head.appendChild(pctWrap);
   }
 
   sheet.appendChild(head);
@@ -6617,56 +6667,6 @@ function openKundaliQaPopover(qaKey, trigger) {
     .catch(() => {});
 }
 
-function openHouseStrengthCalcPopover(equation, trigger) {
-  const text = String(equation || "").trim();
-  if (!text) return;
-  bindKundaliQaGlobalInteractions();
-  const key = `calc:${text}`;
-  if (kundaliQaPopoverState.openKey === key && kundaliQaPopoverState.trigger === trigger) {
-    closeKundaliQaPopover();
-    return;
-  }
-
-  const pop = ensureKundaliQaPopoverElement();
-  const questionEl = pop.querySelector(".kundali-qa-popover__question");
-  const answerEl = pop.querySelector(".kundali-qa-popover__answer");
-  if (!questionEl || !answerEl) return;
-
-  questionEl.hidden = false;
-  questionEl.textContent = chartText("Calculation");
-  answerEl.replaceChildren();
-  const line = document.createElement("p");
-  line.textContent = text;
-  answerEl.appendChild(line);
-  pop.setAttribute("aria-labelledby", questionEl.id);
-
-  kundaliQaPopoverState.openKey = key;
-  if (kundaliQaPopoverState.trigger && kundaliQaPopoverState.trigger !== trigger) {
-    kundaliQaPopoverState.trigger.setAttribute("aria-expanded", "false");
-  }
-  kundaliQaPopoverState.trigger = trigger || null;
-  if (trigger) trigger.setAttribute("aria-expanded", "true");
-  positionKundaliQaPopover(trigger);
-}
-
-function createHouseStrengthInfoButton(equation) {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "kundali-info-btn house-planets-sheet__calc-btn";
-  btn.dataset.calc = String(equation || "").trim();
-  btn.setAttribute("aria-expanded", "false");
-  btn.setAttribute("aria-controls", KUNDALI_QA_POPOVER_ID);
-  btn.title = chartText("Calculation");
-  btn.setAttribute("aria-label", chartText("Calculation"));
-  btn.innerHTML = '<span class="kundali-info-btn__glyph" aria-hidden="true">i</span>';
-  btn.addEventListener("click", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    openHouseStrengthCalcPopover(btn.dataset.calc, btn);
-  });
-  return btn;
-}
-
 function createKundaliQaInfoButton(qaKey) {
   const btn = document.createElement("button");
   btn.type = "button";
@@ -7424,7 +7424,7 @@ function applyAdverseHouseTileContentLock(btn, panel) {
   panel.classList.add("house-planets-tile-panel--locked");
   panel
     .querySelectorAll(
-      ".house-planets-sheet__for, .house-planets-sheet__planets, .house-planets-sheet__pct, .house-planets-sheet__desc, .house-planets-sheet__table tbody td"
+      ".house-planets-sheet__for, .house-planets-sheet__planets, .house-planets-sheet__pct, .house-planets-sheet__split, .house-planets-sheet__desc, .house-planets-sheet__table tbody td"
     )
     .forEach((el) => blurLockedTextElement(el));
 }
