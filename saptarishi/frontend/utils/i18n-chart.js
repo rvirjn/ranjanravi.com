@@ -117,6 +117,8 @@
     own: "स्वराशि",
     high: "उच्च",
     low: "नीच",
+    "deep exaltation": "परमोच्च",
+    "deep debilitation": "परम नीच",
     yes: "हाँ",
     no: "नहीं",
     "no planet": "कोई ग्रह नहीं",

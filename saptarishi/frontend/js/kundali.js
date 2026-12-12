@@ -616,10 +616,21 @@ function summaryValueClassForLabel(label, value) {
     return "";
   }
   if (!summaryValueHasPlanetList(value)) return "";
-  if (key === "exalted planet" || key === "vargottama planet" || key === "retrograde planet") {
+  if (
+    key === "exalted planet" ||
+    key === "deep exalted planet" ||
+    key === "mooltrikona planet" ||
+    key === "dig bali planet" ||
+    key === "vargottama planet" ||
+    key === "retrograde planet"
+  ) {
     return "summary-value--green";
   }
-  if (key === "debilitated planet" || key === "planet in death degree") {
+  if (
+    key === "debilitated planet" ||
+    key === "deep debilitated planet" ||
+    key === "planet in death degree"
+  ) {
     return "summary-value--red";
   }
   return "";
@@ -632,8 +643,12 @@ const KUNDALI_SUMMARY_QA_KEYS = {
   "mangalik": "mangalik",
   "combust planet": "combust_planet",
   "exalted planet": "exalted_planet",
+  "deep exalted planet": "deep_exalted_planet",
+  "mooltrikona planet": "mooltrikona_planet",
+  "dig bali planet": "dig_bali_planet",
   "vargottama planet": "vargottama_planet",
   "debilitated planet": "debilitated_planet",
+  "deep debilitated planet": "deep_debilitated_planet",
   "planet in death degree": "death_degree",
   "retrograde planet": "retrograde_planet"
 };
@@ -652,8 +667,12 @@ function payaTypeQaKeyFromValue(value) {
 const KUNDALI_SUMMARY_LABEL_MARKS = {
   "combust planet": { mark: "⊙", className: "summary-label-mark--combust" },
   "exalted planet": { mark: "↑", className: "summary-label-mark--exalted" },
+  "deep exalted planet": { mark: "⇑", className: "summary-label-mark--exalted" },
+  "mooltrikona planet": { mark: "△", className: "summary-label-mark--exalted" },
+  "dig bali planet": { mark: "◎", className: "summary-label-mark--exalted" },
   "vargottama planet": { mark: "★", className: "summary-label-mark--vargottama" },
   "debilitated planet": { mark: "↓", className: "summary-label-mark--debilitated" },
+  "deep debilitated planet": { mark: "⇓", className: "summary-label-mark--debilitated" },
   "retrograde planet": { mark: "↺", className: "summary-label-mark--retro" }
 };
 
@@ -684,10 +703,14 @@ const SUMMARY_LABEL_HI = {
   "lagna rashi": "लग्न राशि",
   "lagna lord": "लग्नेश",
   "exalted planet": "उच्च ग्रह",
+  "deep exalted planet": "परमोच्च ग्रह",
+  "mooltrikona planet": "मूलत्रिकोण ग्रह",
+  "dig bali planet": "दिग्बली ग्रह",
   "vargottama planet": "वर्गोत्तम ग्रह",
   "retrograde planet": "वक्री ग्रह",
   "combust planet": "अस्त ग्रह",
   "debilitated planet": "नीच ग्रह",
+  "deep debilitated planet": "परम नीच ग्रह",
   "planet in death degree": "मृत्यु अंश का ग्रह",
   paya: "पाया",
   mangalik: "मांगलिक",
@@ -921,10 +944,14 @@ function summaryValueText(label, value) {
   }
   if (
     key === "exalted planet" ||
+    key === "deep exalted planet" ||
+    key === "mooltrikona planet" ||
+    key === "dig bali planet" ||
     key === "vargottama planet" ||
     key === "retrograde planet" ||
     key === "combust planet" ||
     key === "debilitated planet" ||
+    key === "deep debilitated planet" ||
     key === "planet in death degree"
   ) {
     return summaryPlanetListHi(formatted) || formatted;
@@ -1320,8 +1347,12 @@ function statusTextImpliesStrengthRule(statusText, rule) {
   if (status === "mooltrikona" && /mooltrikona/.test(ruleId)) return true;
   if (status === "trikona" && /trikona/.test(ruleId)) return true;
   if (status === "kendra" && /kendra/.test(ruleId)) return true;
-  if ((status === "high" || status === "exalted") && ruleId === "exalted") return true;
-  if ((status === "low" || status === "debilitated") && ruleId === "debilitated") return true;
+  if ((status === "high" || status === "exalted" || status === "deep exaltation") && ruleId === "exalted") {
+    return true;
+  }
+  if ((status === "low" || status === "debilitated" || status === "deep debilitation") && ruleId === "debilitated") {
+    return true;
+  }
   return false;
 }
 
@@ -1980,13 +2011,13 @@ function chartPlanetExponentParts(entry) {
   const dignity = chartPlanetDignityKind(entry);
   if (dignity === "exalted") {
     parts.push({
-      text: "↑",
+      text: isChartYesFlag(entry?.deep_exaltation) ? "⇑" : "↑",
       className:
         "kundali-chart-planet-exponent kundali-chart-planet-power kundali-chart-planet-power--exalted"
     });
   } else if (dignity === "debilitated") {
     parts.push({
-      text: "↓",
+      text: isChartYesFlag(entry?.deep_debilitation) ? "⇓" : "↓",
       className:
         "kundali-chart-planet-exponent kundali-chart-planet-power kundali-chart-planet-power--debilitated"
     });
@@ -2257,6 +2288,13 @@ function appendPlanetsNakshatraCell(tr, rowData, cellStyles) {
   tr.appendChild(td);
 }
 
+/** Rashi status for a planet row; at the BPHS deep degree it reads Deep Exaltation / Deep Debilitation. */
+function planetRashiStatusRaw(rowData) {
+  if (isChartYesFlag(rowData?.deep_exaltation)) return "deep exaltation";
+  if (isChartYesFlag(rowData?.deep_debilitation)) return "deep debilitation";
+  return planetsTableCellText("planet_status_in_rashi", rowData);
+}
+
 /** House Rashi name + Rashi Status (with strength rules) in one cell. */
 function appendPlanetsHouseRashiCell(tr, rowData, cellStyles) {
   const td = document.createElement("td");
@@ -2270,7 +2308,7 @@ function appendPlanetsHouseRashiCell(tr, rowData, cellStyles) {
   nameEl.textContent = rashiText;
   td.appendChild(nameEl);
 
-  const statusRaw = planetsTableCellText("planet_status_in_rashi", rowData);
+  const statusRaw = planetRashiStatusRaw(rowData);
   const statusText = formatTableCellForDisplay("planet_status_in_rashi", statusRaw);
   if (statusText && statusText !== "—") {
     appendPlanetsTableCellWithStrengthRules(
@@ -2497,10 +2535,7 @@ function planetsTableRowDisplayForColumn(rowData, col) {
     const name =
       formatTableCellForDisplay("house_rashi", planetsTableCellText("house_rashi", rowData)) ||
       "";
-    const status = formatTableCellForDisplay(
-      "planet_status_in_rashi",
-      planetsTableCellText("planet_status_in_rashi", rowData)
-    );
+    const status = formatTableCellForDisplay("planet_status_in_rashi", planetRashiStatusRaw(rowData));
     if (name && status && status !== "—") return `${name} (${status})`;
     return name || status || "—";
   }
@@ -3952,6 +3987,8 @@ function chartPlanetEntryFromPayloadPlanet(p, planetOrder) {
     planet_status_in_rashi:
       p.planet_status_in_rashi || p.planet_relation_with_rashi_lord,
     planet_dignity: p.planet_dignity || "",
+    deep_exaltation: p.deep_exaltation || "",
+    deep_debilitation: p.deep_debilitation || "",
     retrograde: p.retrograde,
     retrograde_mark:
       String(p.retrograde_mark || "").trim() ||
