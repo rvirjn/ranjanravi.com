@@ -62,7 +62,7 @@
     "Tap the same button again to leave a teacher unmarked.": "उसी बटन को फिर दबाएँ तो शिक्षक अचिह्नित रह जाएगा।",
     "Marked": "दर्ज", "Not posted": "नहीं भेजा", "Posted": "भेजा गया", "My class": "मेरी कक्षा", "Date": "तारीख", "Month": "महीना", "Class": "कक्षा",
     "Check-in is not allowed after school closing time.": "स्कूल बंद होने के बाद चेक-इन नहीं हो सकता।",
-    "Check-in is not allowed before teacher timing.": "शिक्षक समय से पहले चेक-इन नहीं हो सकता।",
+    "Check-in is not allowed before school timing.": "स्कूल समय से पहले चेक-इन नहीं हो सकता।",
     "Teacher check-in starts at this time. There is no early check-in. A later check-in shows how many minutes late.": "शिक्षक चेक-इन इसी समय से शुरू होता है। समय से पहले चेक-इन नहीं होता। देर से आने पर कितने मिनट देर हुई, वह दिखता है।",
     "Early check-out (more than 1 hour before school closing) is sent on WhatsApp.": "जल्दी चेक-आउट (स्कूल बंद होने से 1 घंटे पहले से पहले) व्हाट्सएप पर भेजा जाता है।",
     "Early check-out (more than 1 hour before school closing) is sent to the same group.": "जल्दी चेक-आउट (स्कूल बंद होने से 1 घंटे पहले से पहले) उसी ग्रुप पर भेजा जाता है।",
