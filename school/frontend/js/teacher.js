@@ -13,7 +13,7 @@
     let action;
     if (c.check_out) {
       action = `<p style="margin:0 0 8px"><b>${checkInCase(c)}</b> &middot; <b>Out</b> ${fmtTime(c.check_out)}${c.auto_checkout ? ` ${badge("Auto check-out", "warn")}` : ""}</p>`;
-      if (c.checkin_open !== false) action += `<button class="btn" id="checkinBtn" type="button"><i class="fa fa-sign-in"></i> Check-In</button>`;
+      if (c.checkin_open !== false) action += UI.checkinButton(c);
     } else if (c.check_in) {
       const note = c.checkout_whatsapp
         ? "Early check-out (more than 1 hour before school closing) is sent on WhatsApp."
@@ -26,15 +26,14 @@
     } else if (c.checkin_open === false) {
       action = `<p style="margin:0">Check-in is not allowed after school closing time.</p>`;
     } else {
-      action = `<button class="btn" id="checkinBtn" type="button"><i class="fa fa-sign-in"></i> Check-In</button>`;
+      action = UI.checkinButton(c);
     }
     return card("Check In / Check Out", action, { icon: "fa-sign-in" });
   }
 
-  function bindPunch(root, reload) {
-    const inn = root.querySelector("#checkinBtn");
+  function bindPunch(root, reload, c) {
     const out = root.querySelector("#checkoutBtn");
-    if (inn) inn.addEventListener("click", async () => { if (await run(() => MPS.post("/teacher/checkin"))) reload(); });
+    UI.bindCheckin(root, c, "/teacher/checkin", reload);
     if (out) out.addEventListener("click", async () => { if (await run(() => MPS.post("/teacher/checkout"))) reload(); });
   }
 
@@ -61,7 +60,7 @@
         d.recent,
         { empty: "No check-ins yet.", emptyIcon: "fa-sign-in" }
       ), { icon: "fa-clock-o", flush: true })}`;
-    bindPunch(view, () => checkIn(view));
+    bindPunch(view, () => checkIn(view), d.today);
   }
 
   const classSubjectOptions = (classes) =>
@@ -133,7 +132,7 @@
         ${card("Events & Holidays", list(d.events, (e) => `<li>${dateChip(e.date)}<div class="grow"><div class="title">${esc(e.title)}</div><div class="meta">${esc(eventSpan(e))} · ${e.type === "holiday" ? "Holiday" : "Event"}</div></div></li>`, "No upcoming events.", "fa-calendar"),
           { icon: "fa-calendar", flush: true, actions: '<a class="small" href="#events">Calendar</a>' })}
       </div>`;
-    bindPunch(view, () => dashboard(view));
+    bindPunch(view, () => dashboard(view), d.checkin);
   }
 
   // ---------- Profile ----------

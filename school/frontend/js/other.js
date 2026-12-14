@@ -9,7 +9,7 @@
     let action;
     if (c.check_out) {
       action = `<p style="margin:0 0 8px"><b>${checkInCase(c)}</b> &middot; <b>Out</b> ${fmtTime(c.check_out)}${c.auto_checkout ? ` ${badge("Auto check-out", "warn")}` : ""}</p>`;
-      if (c.checkin_open !== false) action += `<button class="btn" id="checkinBtn" type="button"><i class="fa fa-sign-in"></i> Check-In</button>`;
+      if (c.checkin_open !== false) action += UI.checkinButton(c);
     } else if (c.check_in) {
       action = `<p style="margin:0 0 8px"><b>${checkInCase(c)}</b></p>
         <button class="btn" id="checkoutBtn" type="button"><i class="fa fa-sign-out"></i> Check out</button>`;
@@ -18,15 +18,14 @@
     } else if (c.checkin_open === false) {
       action = `<p style="margin:0">Check-in is not allowed after school closing time.</p>`;
     } else {
-      action = `<button class="btn" id="checkinBtn" type="button"><i class="fa fa-sign-in"></i> Check-In</button>`;
+      action = UI.checkinButton(c);
     }
     return card("Check In / Check Out", action, { icon: "fa-sign-in" });
   }
 
-  function bindPunch(root, reload) {
-    const inn = root.querySelector("#checkinBtn");
+  function bindPunch(root, reload, c) {
     const out = root.querySelector("#checkoutBtn");
-    if (inn) inn.addEventListener("click", async () => { if (await run(() => MPS.post("/other/checkin"))) reload(); });
+    UI.bindCheckin(root, c, "/other/checkin", reload);
     if (out) out.addEventListener("click", async () => { if (await run(() => MPS.post("/other/checkout"))) reload(); });
   }
 
@@ -46,7 +45,7 @@
         d.recent,
         { empty: "No check-ins yet.", emptyIcon: "fa-sign-in" }
       ), { icon: "fa-clock-o", flush: true })}`;
-    bindPunch(view, () => checkIn(view));
+    bindPunch(view, () => checkIn(view), d.today);
   }
 
   function busExpenseForm(category, item, meta, onSubmit) {

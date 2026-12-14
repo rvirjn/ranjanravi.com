@@ -6,6 +6,10 @@
   const KEY = "school_lang";
   const lang = localStorage.getItem(KEY) || "en";
 
+  // Location check-in: this help line ends several messages.
+  const GEO_HELP = "If this device (like a laptop or desktop) has no location service, log in on your mobile phone to check in, or ask the principal to mark your attendance.";
+  const GEO_HELP_HI = "अगर इस डिवाइस (जैसे लैपटॉप या डेस्कटॉप) में लोकेशन सेवा नहीं है, तो चेक-इन के लिए अपने मोबाइल फ़ोन से लॉग इन करें, या प्रधानाचार्य से अपनी हाजिरी दर्ज करवाएँ।";
+
   const HI = {
     // groups & navigation
     "Overview": "सारांश", "Academics": "पढ़ाई", "Finance": "वित्त", "School": "विद्यालय", "Other": "अन्य", "Requests": "अनुरोध", "Account": "खाता",
@@ -63,6 +67,22 @@
     "Marked": "दर्ज", "Not posted": "नहीं भेजा", "Posted": "भेजा गया", "My class": "मेरी कक्षा", "Date": "तारीख", "Month": "महीना", "Class": "कक्षा",
     "Check-in is not allowed after school closing time.": "स्कूल बंद होने के बाद चेक-इन नहीं हो सकता।",
     "Check-in is not allowed before school timing.": "स्कूल समय से पहले चेक-इन नहीं हो सकता।",
+    "Checking your location…": "आपकी लोकेशन जाँची जा रही है…",
+    "Check again": "फिर से जाँचें",
+    "You are inside the school campus. You can check in now.": "आप स्कूल परिसर के अंदर हैं। अब आप चेक-इन कर सकते हैं।",
+    "Check-In needs your location to confirm you are inside the school campus. Tap Allow when asked.": "चेक-इन के लिए आपकी लोकेशन चाहिए, ताकि पता चले कि आप स्कूल परिसर के अंदर हैं। पूछे जाने पर Allow (अनुमति दें) दबाएँ।",
+    "Location is not allowed for this app. Turn on Location in your phone, then allow Location for the RV Smart ERP app in phone Settings → Apps → Permissions. If there is no Location option, update the app.": "इस ऐप के लिए लोकेशन की अनुमति नहीं है। फ़ोन में लोकेशन चालू करें, फिर फ़ोन की Settings → Apps → Permissions में RV Smart ERP ऐप के लिए लोकेशन की अनुमति दें। अगर लोकेशन का विकल्प नहीं है, तो ऐप अपडेट करें।",
+    "Location is blocked for this website. Turn on Location in your phone or tab, then allow location for this site (tap the lock icon next to the web address → Location → Allow) and tap Check again.": "इस वेबसाइट के लिए लोकेशन बंद है। फ़ोन या टैब में लोकेशन चालू करें, फिर इस साइट के लिए लोकेशन की अनुमति दें (वेब पते के पास ताले वाले आइकन → Location → Allow दबाएँ) और फिर से जाँचें दबाएँ।",
+    "Could not get your location in time. Make sure Location is on, move near a window or open area and tap Check again.": "समय पर आपकी लोकेशन नहीं मिली। लोकेशन चालू रखें, खिड़की या खुली जगह के पास जाएँ और फिर से जाँचें दबाएँ।",
+    [`Could not get your location. Turn on Location (GPS) in your phone or tab and tap Check again. ${GEO_HELP}`]: `आपकी लोकेशन नहीं मिली। फ़ोन या टैब में लोकेशन (GPS) चालू करें और फिर से जाँचें दबाएँ। ${GEO_HELP_HI}`,
+    [`This device or browser has no location service, so it cannot confirm you are inside the school campus. ${GEO_HELP}`]: `इस डिवाइस या ब्राउज़र में लोकेशन सेवा नहीं है, इसलिए यह पक्का नहीं हो सकता कि आप स्कूल परिसर के अंदर हैं। ${GEO_HELP_HI}`,
+    "Turn on location to check in. Check-in needs your location to confirm you are inside the school campus.": "चेक-इन के लिए लोकेशन चालू करें। चेक-इन के लिए आपकी लोकेशन चाहिए, ताकि पता चले कि आप स्कूल परिसर के अंदर हैं।",
+    "School location (for check-in)": "स्कूल की लोकेशन (चेक-इन के लिए)",
+    "Campus radius (metres)": "परिसर की दूरी सीमा (मीटर)",
+    "Teachers and staff can check in only inside the school campus. In Google Maps open the school, tap Share, copy the link and paste it here. Leave empty to allow check-in by time only.": "शिक्षक और स्टाफ केवल स्कूल परिसर के अंदर चेक-इन कर सकते हैं। Google Maps में स्कूल खोलें, Share दबाएँ, लिंक कॉपी करके यहाँ डालें। केवल समय से चेक-इन के लिए इसे खाली छोड़ें।",
+    "Check-in works within this distance of the school pin. 150 m covers most campuses and phone GPS error.": "स्कूल के पिन से इतनी दूरी के अंदर चेक-इन होता है। 150 मीटर ज़्यादातर परिसरों और फ़ोन GPS की गलती के लिए काफ़ी है।",
+    "Location not set: check-in by time only": "लोकेशन नहीं दी गई: चेक-इन केवल समय से",
+    "View on map": "नक्शे पर देखें",
     "Teacher check-in starts at this time. There is no early check-in. A later check-in shows how many minutes late.": "शिक्षक चेक-इन इसी समय से शुरू होता है। समय से पहले चेक-इन नहीं होता। देर से आने पर कितने मिनट देर हुई, वह दिखता है।",
     "Early check-out (more than 1 hour before school closing) is sent on WhatsApp.": "जल्दी चेक-आउट (स्कूल बंद होने से 1 घंटे पहले से पहले) व्हाट्सएप पर भेजा जाता है।",
     "Early check-out (more than 1 hour before school closing) is sent to the same group.": "जल्दी चेक-आउट (स्कूल बंद होने से 1 घंटे पहले से पहले) उसी ग्रुप पर भेजा जाता है।",
@@ -288,6 +308,12 @@
     "Contact Us | School Management Portal (ERP)": "संपर्क करें | विद्यालय प्रबंधन पोर्टल (ईआरपी)",
   };
   const PATTERNS = [
+    [/^Your location is not exact enough \(about (.+?)\)\. Turn on GPS \/ precise location, go near an open area and tap Check again\. If this device .+$/,
+      (m, about) => `आपकी लोकेशन सटीक नहीं है (लगभग ${about})। GPS / सटीक लोकेशन चालू करें, खुली जगह के पास जाएँ और फिर से जाँचें दबाएँ। ${GEO_HELP_HI}`],
+    [/^You are about (.+) from the school\. Check-In opens when you are inside the school campus\.$/, "आप स्कूल से लगभग $1 दूर हैं। स्कूल परिसर के अंदर आने पर चेक-इन खुलेगा।"],
+    [/^Your location is not exact enough \(about (.+?)\)\. Turn on GPS \/ precise location and try again, or check in from your mobile phone\.$/, "आपकी लोकेशन सटीक नहीं है (लगभग $1)। GPS / सटीक लोकेशन चालू करके फिर कोशिश करें, या अपने मोबाइल फ़ोन से चेक-इन करें।"],
+    [/^You are about (.+) from the school\. Check-in works only inside the school campus\.$/, "आप स्कूल से लगभग $1 दूर हैं। चेक-इन केवल स्कूल परिसर के अंदर होता है।"],
+    [/^Check-in inside (\d+) m of the school ·$/, "स्कूल से $1 मीटर के अंदर चेक-इन ·"],
     [/^(\d+) students$/, "$1 विद्यार्थी"],
     [/^(\d+) months$/, "$1 महीने"],
     [/^Good (morning|afternoon|evening), (.+)$/, (m, part, name) => `${{ morning: "सुप्रभात", afternoon: "नमस्कार", evening: "शुभ संध्या" }[part]}, ${name}`],

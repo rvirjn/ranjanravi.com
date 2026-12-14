@@ -2686,13 +2686,6 @@ tbody tr:last-child td {
   color: var(--color-muted, #5a6a7a);
 }
 
-.kundali-dasha-panel__lead {
-  margin-bottom: 0.35rem;
-  font-size: 0.75rem;
-  font-weight: 400;
-  line-height: 1.35;
-}
-
 .kundali-yog-panel__strength {
   font-weight: 600;
   color: var(--color-heading, #1e3a5f);
@@ -6405,14 +6398,8 @@ body.premium-modal-open {
 }
 
 #kundali-yog-list.remedy-navatara-buttons,
-#kundali-dosh-list.remedy-navatara-buttons,
-#kundali-dasha-list.remedy-navatara-buttons,
-#kundali-next-dasha-list.remedy-navatara-buttons {
+#kundali-dosh-list.remedy-navatara-buttons {
   display: grid;
-}
-
-#kundali-next-dasha-heading {
-  margin-top: var(--space-lg);
 }
 
 .kundali-open-card {
@@ -6487,29 +6474,6 @@ body.premium-modal-open {
   grid-column: auto;
   margin: 0;
   padding: 0.75rem 0.95rem 0.9rem;
-}
-
-.kundali-dasha-btn {
-  aspect-ratio: 1 / 1;
-  min-height: 0;
-  padding: 0.5rem;
-}
-
-.kundali-dasha-btn__name {
-  -webkit-line-clamp: 2;
-  font-weight: 700;
-}
-
-.kundali-dasha-btn__level {
-  flex: 0 0 auto;
-  max-width: 100%;
-  margin-top: 0.2rem;
-  font-size: 0.68rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 1.3;
-  text-transform: none;
-  opacity: 0.92;
 }
 
 .kundali-yog-btn__name-row {
@@ -6714,8 +6678,6 @@ body.premium-modal-open {
 
 #kundali-yog-list.tiles-all-expanded,
 #kundali-dosh-list.tiles-all-expanded,
-#kundali-dasha-list.tiles-all-expanded,
-#kundali-next-dasha-list.tiles-all-expanded,
 .house-planets-tiles.tiles-all-expanded,
 .planet-status-tiles.tiles-all-expanded,
 .remedy-navatara-buttons.tiles-all-expanded {

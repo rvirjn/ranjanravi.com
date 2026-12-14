@@ -1,6 +1,9 @@
 (() => {
   const { esc, badge, card, table, openForm, run, avatar } = UI;
 
+  const hasCampus = (s) => typeof s.campus_latitude === "number" && typeof s.campus_longitude === "number";
+  const campusText = (s) => (hasCampus(s) ? `${s.campus_latitude}, ${s.campus_longitude}` : "");
+
   const SCHOOL_FORM = (s, isNew) => [
     ...(isNew ? [{ name: "code", label: "School code", required: true, placeholder: "e.g. ABC", hint: "2 to 6 letters. Login IDs start with it (ABCS2026001, ABCT001, ABCP001, ABCA001). Cannot be changed later." }] : []),
     { name: "photo", label: "School icon", type: "photo", value: s.photo },
@@ -16,6 +19,10 @@
     { name: "school_close_time", label: "School closing time", type: "time", required: true, value: s.school_close_time || "", hint: "Check-in is not allowed after this time. A missed check-out is saved 2 hours later." },
     { name: "assembly_from", label: "Assembly from", type: "time", required: true, value: s.assembly_from || "" },
     { name: "assembly_to", label: "Assembly to", type: "time", required: true, value: s.assembly_to || "", hint: "A subject period must start after assembly ends." },
+    { name: "campus_location", label: "School location (for check-in)", value: campusText(s), placeholder: "Google Maps link, or 26.6266194, 84.8068035",
+      hint: "Teachers and staff can check in only inside the school campus. In Google Maps open the school, tap Share, copy the link and paste it here. Leave empty to allow check-in by time only." },
+    { name: "campus_radius_m", label: "Campus radius (metres)", type: "number", min: 30, max: 2000, step: 1, value: s.campus_radius_m || 150,
+      hint: "Check-in works within this distance of the school pin. 150 m covers most campuses and phone GPS error." },
     { name: "upi", label: "UPI ID for fees", value: s.upi },
     { name: "payment_qr_name", label: "Name shown on payment scanner", value: s.payment_qr_name },
     { name: "bank_bank_name", label: "Bank name", value: (s.bank || {}).bank_name },
@@ -37,7 +44,7 @@
     const { schools: rows } = await MPS.get("/admin/schools");
     view.innerHTML = card(`Schools (${rows.length})`, table(
       [
-        { label: "School", render: (s) => `<div class="who"><div class="avatar">${avatar(s.short_name || s.name, s.photo)}</div><div><b>${esc(s.name)}</b> ${badge(s.code, "neutral")}${s.active === false ? ` ${badge("Inactive", "danger")}` : ""}<div class="small muted">${esc(s.tagline || "")}</div><div class="small muted">${s.school_open_time && s.school_close_time ? `School ${esc(UI.fmtTime(s.school_open_time))} – ${esc(UI.fmtTime(s.school_close_time))}` : "School time not set"}${s.assembly_from && s.assembly_to ? ` · Assembly ${esc(UI.fmtTime(s.assembly_from))} – ${esc(UI.fmtTime(s.assembly_to))}` : ""}</div></div></div>` },
+        { label: "School", render: (s) => `<div class="who"><div class="avatar">${avatar(s.short_name || s.name, s.photo)}</div><div><b>${esc(s.name)}</b> ${badge(s.code, "neutral")}${s.active === false ? ` ${badge("Inactive", "danger")}` : ""}<div class="small muted">${esc(s.tagline || "")}</div><div class="small muted">${s.school_open_time && s.school_close_time ? `School ${esc(UI.fmtTime(s.school_open_time))} – ${esc(UI.fmtTime(s.school_close_time))}` : "School time not set"}${s.assembly_from && s.assembly_to ? ` · Assembly ${esc(UI.fmtTime(s.assembly_from))} – ${esc(UI.fmtTime(s.assembly_to))}` : ""}</div><div class="small muted">${hasCampus(s) ? `<i class="fa fa-map-marker"></i> Check-in inside ${esc(s.campus_radius_m || 150)} m of the school · <a href="https://www.google.com/maps?q=${encodeURIComponent(campusText(s).replace(" ", ""))}" target="_blank" rel="noopener">View on map</a>` : "Location not set: check-in by time only"}</div></div></div>` },
         { label: "Contact", render: (s) => `<span class="small">${esc((s.phones || []).join(", "))}${s.email ? `<br>${esc(s.email)}` : ""}</span>` },
         { label: "Classes", render: (s) => s.counts.classes, className: "right" },
         { label: "Students", render: (s) => s.counts.students, className: "right" },

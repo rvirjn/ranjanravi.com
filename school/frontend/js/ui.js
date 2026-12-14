@@ -245,6 +245,121 @@ const UI = (() => {
     }
   }
 
+  // ---------- location check-in ----------
+  // A school with a map pin opens Check-In only inside its campus. Only the check-in card asks for location,
+  // so students and anyone not checking in are never asked.
+  const IN_APP = /MPSPortalApp/.test(navigator.userAgent || "");
+  const NO_DEVICE_HELP = "If this device (like a laptop or desktop) has no location service, log in on your mobile phone to check in, or ask the principal to mark your attendance.";
+
+  function metresBetween(lat1, lng1, lat2, lng2) {
+    const rad = (d) => (d * Math.PI) / 180;
+    const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+    return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+
+  const distanceLabel = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`);
+
+  function readPosition(maxAge) {
+    return new Promise((resolve, reject) =>
+      navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 20000, maximumAge: maxAge })
+    );
+  }
+
+  async function locationPermission() {
+    try {
+      if (navigator.permissions && navigator.permissions.query) return (await navigator.permissions.query({ name: "geolocation" })).state;
+    } catch (e) { /* not supported: ask by reading the location */ }
+    return "unknown";
+  }
+
+  function blockedHelp() {
+    if (IN_APP) return "Location is not allowed for this app. Turn on Location in your phone, then allow Location for the RV Smart ERP app in phone Settings &rarr; Apps &rarr; Permissions. If there is no Location option, update the app.";
+    return "Location is blocked for this website. Turn on Location in your phone or tab, then allow location for this site (tap the lock icon next to the web address &rarr; Location &rarr; Allow) and tap Check again.";
+  }
+
+  /** The Check-In button. With a campus pin it starts disabled until the location check passes. */
+  function checkinButton(c) {
+    const button = `<button class="btn" id="checkinBtn" type="button"${c && c.campus ? " disabled" : ""}><i class="fa fa-sign-in"></i> Check-In</button>`;
+    if (!c || !c.campus) return button;
+    return `<div class="geo-checkin">${button}
+      <div class="small geo-note" id="geoNote" style="margin-top:8px"><i class="fa fa-spinner fa-spin"></i> Checking your location&hellip;</div></div>`;
+  }
+
+  function bindCheckin(root, c, path, reload) {
+    const btn = root.querySelector("#checkinBtn");
+    if (!btn) return;
+    const campus = c && c.campus;
+    if (!campus) {
+      btn.addEventListener("click", async () => { if (await run(() => MPS.post(path))) reload(); });
+      return;
+    }
+    const note = root.querySelector("#geoNote");
+    const maxAccuracy = Number(c.max_accuracy_m) || 200;
+    const radius = Number(campus.radius_m) || 150;
+    let last = null;
+
+    const show = (html, tone, retry) => {
+      if (!note) return;
+      const color = tone === "ok" ? "var(--success, #1b7f3b)" : tone === "bad" ? "var(--danger, #b42318)" : "inherit";
+      note.innerHTML = `<div style="color:${color}">${html}</div>${retry ? '<button class="btn btn-light btn-sm" type="button" data-geo-retry style="margin-top:6px"><i class="fa fa-refresh"></i> Check again</button>' : ""}`;
+      const again = note.querySelector("[data-geo-retry]");
+      if (again) again.addEventListener("click", () => check(0));
+    };
+
+    // Inside the campus with an exact enough reading, or a message saying why not.
+    const judge = (pos) => {
+      const { latitude, longitude, accuracy } = pos.coords;
+      const away = metresBetween(latitude, longitude, campus.latitude, campus.longitude);
+      if (accuracy > maxAccuracy) {
+        show(`<i class="fa fa-exclamation-triangle"></i> Your location is not exact enough (about ${distanceLabel(accuracy)}). Turn on GPS / precise location, go near an open area and tap Check again. ${NO_DEVICE_HELP}`, "bad", true);
+        return false;
+      }
+      if (away > radius) {
+        show(`<i class="fa fa-map-marker"></i> You are about ${distanceLabel(away)} from the school. Check-In opens when you are inside the school campus.`, "bad", true);
+        return false;
+      }
+      show('<i class="fa fa-check-circle"></i> You are inside the school campus. You can check in now.', "ok", false);
+      return true;
+    };
+
+    const failed = (err) => {
+      if (err && err.code === 1) show(`<i class="fa fa-ban"></i> ${blockedHelp()}`, "bad", true);
+      else if (err && err.code === 3) show('<i class="fa fa-clock-o"></i> Could not get your location in time. Make sure Location is on, move near a window or open area and tap Check again.', "bad", true);
+      else show(`<i class="fa fa-map-marker"></i> Could not get your location. Turn on Location (GPS) in your phone or tab and tap Check again. ${NO_DEVICE_HELP}`, "bad", true);
+    };
+
+    async function check(maxAge) {
+      btn.disabled = true;
+      if (!window.isSecureContext || !navigator.geolocation) {
+        show(`<i class="fa fa-ban"></i> This device or browser has no location service, so it cannot confirm you are inside the school campus. ${NO_DEVICE_HELP}`, "bad", false);
+        return null;
+      }
+      const state = await locationPermission();
+      if (state === "denied") { show(`<i class="fa fa-ban"></i> ${blockedHelp()}`, "bad", true); return null; }
+      show(state === "granted"
+        ? '<i class="fa fa-spinner fa-spin"></i> Checking your location&hellip;'
+        : '<i class="fa fa-map-marker"></i> Check-In needs your location to confirm you are inside the school campus. Tap Allow when asked.', "", false);
+      try {
+        const pos = await readPosition(maxAge);
+        last = pos;
+        btn.disabled = !judge(pos);
+        return btn.disabled ? null : pos;
+      } catch (err) {
+        failed(err);
+        return null;
+      }
+    }
+
+    btn.addEventListener("click", async () => {
+      // A fresh reading at the moment of check-in; one from the last half minute is fine.
+      const fresh = last && Date.now() - last.timestamp < 30000 ? last : await check(0);
+      if (!fresh || !judge(fresh)) return;
+      const { latitude, longitude, accuracy } = fresh.coords;
+      if (await run(() => MPS.post(path, { latitude, longitude, accuracy }))) reload();
+    });
+    check(30000);
+  }
+
   // ---------- modals & forms ----------
   function modal(title, bodyHtml, opts = {}) {
     const wrap = document.createElement("div");
@@ -865,8 +980,10 @@ const UI = (() => {
 
     async function route() {
       const raw = (location.hash.replace("#", "") || modules[0].id).split("/");
-      const id = raw[0];
-      const extra = raw.slice(1).join("/");
+      // A user still on the starting password must set a new one first, when the school turns that on.
+      const forced = (MPS.session() || {}).must_change_password && modules.find((m) => m.id === "password");
+      const id = forced ? "password" : raw[0];
+      const extra = forced ? "" : raw.slice(1).join("/");
       const mod = modules.find((m) => m.id === id) || modules[0];
       shell.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("active", a.dataset.id === mod.id));
       document.getElementById("pageTitle").textContent = mod.label;
@@ -902,7 +1019,7 @@ const UI = (() => {
       .then((data) => {
         ctx.user = data.user;
         state.school = data.school || {};
-        MPS.saveSession({ ...MPS.session(), user: data.user, school: data.school, home: data.home });
+        MPS.saveSession({ ...MPS.session(), user: data.user, school: data.school, home: data.home, must_change_password: Boolean(data.must_change_password) });
         paintUser();
         paintSchool();
       })
@@ -949,9 +1066,11 @@ const UI = (() => {
     },
 
     async password(view) {
+      const forced = Boolean((MPS.session() || {}).must_change_password);
       view.innerHTML = card(
         "Change Password",
-        `<form id="pwForm" style="max-width:420px">
+        `${forced ? '<p class="form-error">You are using the starting password. Set a new password to continue.</p>' : ""}
+        <form id="pwForm" style="max-width:420px">
           ${fieldHtml({ name: "current_password", label: "Current password", type: "password", required: true, autocomplete: "current-password" })}
           ${fieldHtml({ name: "new_password", label: "New password", type: "password", required: true, minlength: 5, autocomplete: "new-password", hint: "At least 5 characters" })}
           ${fieldHtml({ name: "confirm_password", label: "Confirm new password", type: "password", required: true, minlength: 5, autocomplete: "new-password" })}
@@ -973,9 +1092,13 @@ const UI = (() => {
         }
         try {
           const result = await MPS.post("/auth/password/change", values);
-          MPS.saveSession({ ...MPS.session(), token: result.token });
+          MPS.saveSession({ ...MPS.session(), token: result.token, must_change_password: false });
           form.reset();
           toast("Password changed successfully");
+          if (forced) {
+            if (location.hash) location.hash = "";
+            else window.dispatchEvent(new HashChangeEvent("hashchange"));
+          }
         } catch (err) {
           errorEl.textContent = err.message;
           errorEl.hidden = false;
@@ -1116,6 +1239,8 @@ const UI = (() => {
     onTabs,
     toast,
     run,
+    checkinButton,
+    bindCheckin,
     buttonBusy,
     modal,
     whatsappPreview,

@@ -149,6 +149,28 @@
         </div>
       </div>
 
+      <section id="planet-active-dasha-section" class="kundali-yog-section planet-active-dasha-section" hidden>
+        <div class="planet-active-dasha-header">
+          <h2 id="planet-active-dasha-heading" class="result-heading" data-i18n="future.yourDasha">Your Dasha</h2>
+          <button
+            type="button"
+            id="planet-active-dasha-info-btn"
+            class="kundali-info-btn"
+            data-qa-key="your_dasha"
+            data-i18n-aria="future.whatIsDasha"
+            aria-label="What is Dasha?"
+            aria-expanded="false"
+            aria-controls="kundali-qa-popover"
+            data-i18n-title="future.whatIsDasha"
+            title="What is Dasha?"
+            hidden
+          >
+            <span class="kundali-info-btn__glyph" aria-hidden="true">i</span>
+          </button>
+        </div>
+        <div id="current-dasha-summary" class="current-dasha-summary" aria-label="Your dasha"></div>
+      </section>
+
       <section class="planets-status-section" data-i18n-aria="kundali.housesAria" aria-label="House status">
       <div class="planets-status-block planets-status-block--house">
         <h2 class="result-heading" data-i18n="kundali.houseStatus">House Status</h2>
@@ -200,13 +222,6 @@
         <div id="kundali-dosh-list" class="remedy-navatara-buttons kundali-yog-buttons" role="group" data-i18n-aria="kundali.doshasAria" aria-label="Present doshas"></div>
       </section>
 
-      <section id="kundali-dasha-section" class="kundali-yog-section" hidden>
-        <h2 id="kundali-dasha-heading" class="result-heading" data-i18n="kundali.dasha">Your current mahadasha</h2>
-        <div id="kundali-dasha-list" class="remedy-navatara-buttons kundali-yog-buttons" role="group" data-i18n-aria="kundali.dasha" aria-label="Your current mahadasha"></div>
-        <h2 id="kundali-next-dasha-heading" class="result-heading" data-i18n="kundali.nextDasha" hidden>Your next mahadasha</h2>
-        <div id="kundali-next-dasha-list" class="remedy-navatara-buttons kundali-yog-buttons" role="group" data-i18n-aria="kundali.nextDasha" aria-label="Your next mahadasha" hidden></div>
-      </section>
-
       <div class="kundali-pdf-bar">
         <button type="button" id="kundali-download-pdf" class="kundali-pdf-btn" data-i18n="kundali.downloadPdf">Download whole kundali PDF</button>
       </div>
@@ -242,7 +257,7 @@
   <script src="../utils/i18n-qa.js?v=5"></script>
   <script src="../utils/common.js?v=125"></script>
   <script src="../js/ask-ai.js?v=20"></script>
-  <script src="../js/kundali.js?v=438"></script>
+  <script src="../js/kundali.js?v=440"></script>
   <script src="../js/lord-comparison.js?v=32"></script>
   <script src="../js/kundali-compare.js?v=21"></script>
 </body>

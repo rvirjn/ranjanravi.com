@@ -466,6 +466,8 @@ if (!C) {
 
 /** Cached planet database from ``/api/planet-database`` (``backend/database/data.json``). */
 let planetDatabase = null;
+/** In-flight ``/api/planet-database`` request, shared so callers do not fetch it twice. */
+let planetDatabasePromise = null;
 /** Last ``/api/kundali`` payload — used so Q&A can show chart-specific answers (e.g. Kaal Sarp type). */
 let lastKundaliPayload = null;
 /** ``column_key`` → ``{ color_id: hex }`` from ``planet_rules.color_codes.column_name``. */
@@ -1588,6 +1590,15 @@ function strengthMaxFromPayload(kundaliPayload) {
 /** Fetch and cache full planet database JSON from API. */
 async function ensurePlanetDatabase() {
   if (planetDatabase) return planetDatabase;
+  if (!planetDatabasePromise) {
+    planetDatabasePromise = loadPlanetDatabaseFromApi().finally(() => {
+      planetDatabasePromise = null;
+    });
+  }
+  return planetDatabasePromise;
+}
+
+async function loadPlanetDatabaseFromApi() {
   const path = C.API_PLANET_DATABASE_PATH;
   try {
     const payload =
@@ -5201,9 +5212,11 @@ function renderKundaliResponseIntoPage(kundaliPayload, targets = {}) {
   }
 
   if (!viewTargets.skipShellUpdates) {
+    if (document.getElementById("kundali-single-results")) {
+      renderCurrentDashaFromPayload(kundaliPayload);
+    }
     renderKundaliYogasFromPayload(kundaliPayload);
     renderKundaliDoshasFromPayload(kundaliPayload);
-    renderCurrentDashaTilesFromPayload(kundaliPayload);
     if (resultsEl) resultsEl.hidden = false;
     showStatusMessage("");
   }
@@ -7784,128 +7797,6 @@ function renderKundaliYogasFromPayload(payload) {
   });
 }
 
-/** Running Vimshottari tiles from ``current_dasha.tiles`` (after Doshas). */
-function renderCurrentDashaTilesFromPayload(payload) {
-  const section = document.getElementById("kundali-dasha-section");
-  const headingEl = document.getElementById("kundali-dasha-heading");
-  const listEl = document.getElementById("kundali-dasha-list");
-  const nextHeadingEl = document.getElementById("kundali-next-dasha-heading");
-  const nextListEl = document.getElementById("kundali-next-dasha-list");
-  if (!section || !listEl) return;
-
-  const tiles = (Array.isArray(payload?.current_dasha?.tiles) ? payload.current_dasha.tiles : [])
-    .filter((item) => item && String(item.name || item.planet_key || "").trim());
-  listEl.innerHTML = "";
-  listEl.classList.remove("kundali-open-list", "tiles-all-expanded");
-  if (nextListEl) {
-    nextListEl.innerHTML = "";
-    nextListEl.classList.remove("kundali-open-list", "tiles-all-expanded");
-  }
-
-  if (!tiles.length) {
-    section.hidden = true;
-    if (headingEl) bindUiText(headingEl, "kundali.dasha");
-    setSectionHeadingHidden(nextHeadingEl, true);
-    if (nextListEl) nextListEl.hidden = true;
-    return;
-  }
-
-  section.hidden = false;
-  if (headingEl) bindUiText(headingEl, "kundali.dasha");
-  const hasNext = tiles.some((item) => String(item.key || "").trim().toLowerCase() === "next");
-  if (nextHeadingEl) {
-    setSectionHeadingHidden(nextHeadingEl, !hasNext);
-    if (hasNext) bindUiText(nextHeadingEl, "kundali.nextDasha");
-  }
-  if (nextListEl) nextListEl.hidden = !hasNext;
-
-  for (const item of tiles) {
-    const tone = String(item.tone || "").trim().toLowerCase();
-    const wrap = document.createElement("div");
-    wrap.className = "remedy-navatara-item";
-
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "remedy-navatara-btn kundali-dasha-btn";
-    if (tone === "bad") btn.classList.add("remedy-navatara-btn--dosh");
-    else if (tone === "mixed") btn.classList.add("remedy-navatara-btn--mixed");
-    btn.dataset.dashaKey = String(item.key || "");
-    btn.setAttribute("aria-pressed", "false");
-    btn.setAttribute("aria-expanded", "false");
-
-    const nameEl = document.createElement("span");
-    nameEl.className = "kundali-yog-btn__name";
-    nameEl.textContent = chartText(String(item.name || item.planet_key || "Dasha"));
-    btn.appendChild(nameEl);
-    btn.title = nameEl.textContent;
-    const levelText = String(item.level || "").trim();
-    if (levelText) {
-      const levelEl = document.createElement("span");
-      levelEl.className = "kundali-dasha-btn__level";
-      levelEl.textContent = dashaLevelText(levelText);
-      btn.appendChild(levelEl);
-    }
-
-    if (typeof item.strength_percent === "number" && Number.isFinite(item.strength_percent)) {
-      const pctEl = document.createElement("span");
-      pctEl.className = "kundali-yog-btn__pct";
-      pctEl.textContent = `${item.strength_percent}%`;
-      btn.appendChild(pctEl);
-    }
-
-    const panel = document.createElement("div");
-    panel.className = "remedy-navatara-panel kundali-yog-panel";
-    panel.hidden = true;
-
-    const rangeText = String(item.range || "").trim();
-    if (rangeText) {
-      const range = document.createElement("p");
-      range.className = "kundali-yog-panel__meta";
-      range.textContent = chartText(rangeText);
-      panel.appendChild(range);
-    }
-
-    const descParts = [];
-    if (Array.isArray(item.desc_parts)) {
-      item.desc_parts.forEach((part) => {
-        const text = String(part || "").trim();
-        if (text) descParts.push(text);
-      });
-    }
-    descParts.forEach((text, index) => {
-      const desc = document.createElement("p");
-      desc.className = "kundali-yog-panel__detail";
-      if (tone === "mixed" && index === 0) {
-        desc.classList.add("kundali-dasha-panel__lead");
-      }
-      desc.textContent = chartText(text);
-      panel.appendChild(desc);
-    });
-    if (!descParts.length) {
-      const empty = document.createElement("p");
-      empty.className = "kundali-yog-panel__detail";
-      bindUiText(empty, "dasha.noResult");
-      panel.appendChild(empty);
-    }
-
-    wrap.append(btn, panel);
-    const isNext = String(item.key || "").trim().toLowerCase() === "next";
-    const host = isNext && nextListEl ? nextListEl : listEl;
-    host.appendChild(wrap);
-  }
-
-  const tileToggle = {
-    buttonSelector: ".remedy-navatara-btn",
-    activeClass: "remedy-navatara-btn--active"
-  };
-  bindExclusiveTilePanels(listEl, tileToggle);
-  mountTilesExpandAll(headingEl, listEl, tileToggle);
-  if (nextListEl) {
-    bindExclusiveTilePanels(nextListEl, tileToggle);
-    mountTilesExpandAll(nextHeadingEl, nextListEl, tileToggle);
-  }
-}
-
 /** Render dosha tiles from ``kundali_dosh`` (same design as yogas; names in red). */
 function renderKundaliDoshasFromPayload(payload) {
   renderKundaliMatchTilesFromPayload(payload, {
@@ -8081,14 +7972,11 @@ async function handleBirthFormSubmit(event) {
   if (singleResults) singleResults.hidden = false;
 
   try {
-    await ensurePlanetDatabase();
-    const kundaliPayload = await fetchKundaliJsonFromApi(
-      birthDate.value,
-      birthTime.value,
-      place,
-      name,
-      saveBirthDetails
-    );
+    // Fetch the planet database and the kundali together; rendering needs both.
+    const [, kundaliPayload] = await Promise.all([
+      ensurePlanetDatabase(),
+      fetchKundaliJsonFromApi(birthDate.value, birthTime.value, place, name, saveBirthDetails)
+    ]);
     renderKundaliResponseIntoPage(kundaliPayload);
     noteActiveBirthFromForm();
     refreshSavedKundaliDropdown();
@@ -8619,7 +8507,6 @@ window.SaptarishiKundaliView = {
   renderPlanetTransitFromPayload,
   renderKundaliYogasFromPayload,
   renderKundaliDoshasFromPayload,
-  renderCurrentDashaTilesFromPayload,
   renderHousePlanetsTiles,
   renderPlanetStatusTiles,
   applyKundaliPlanetsView,
