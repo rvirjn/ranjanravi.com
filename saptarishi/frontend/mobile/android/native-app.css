@@ -1420,7 +1420,7 @@ html.saptarishi-native-app body.app-page--remedy .kundali-open-card .remedy-plan
 html.saptarishi-native-app body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])),
 html.saptarishi-native-app body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #saptarishi.main-shell,
 html.saptarishi-native-app body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #saptarishi.main-shell--with-chrome {
-  background-color: #f4e6c6 !important;
+  background-color: #fbe3b5 !important;
   background-image: none !important;
 }
 
@@ -1643,7 +1643,7 @@ html.saptarishi-native-app .ask-ai__bubble {
 html.saptarishi-native-app body.kundali-page:has(#birth-form[hidden]) #saptarishi.main-shell,
 html.saptarishi-native-app body.kundali-page:has(#birth-form[hidden]) #saptarishi.main-shell--with-chrome {
   padding: 3.35rem 0 calc(51 / 800 * 100cqw) !important;
-  background-color: #f4e6c6 !important;
+  background-color: #fbe3b5 !important;
   background-image: url("../../images/kundali_content_bg_phone.png?v=462") !important;
   background-repeat: no-repeat !important;
   background-position: top center !important;

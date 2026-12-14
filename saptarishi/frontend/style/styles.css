@@ -7937,14 +7937,14 @@ html.ask-ai-lock body {
    Image is 916 wide. The printed chart is mapped in the rules below.
    The open writing area begins under that box, inside the side borders. */
 body.kundali-page:has(#birth-form[hidden]) {
-  background-color: #f4e6c6;
+  background-color: #fbe3b5;
   background-image: none;
 }
 
 body.kundali-page:has(#birth-form[hidden]) #saptarishi.main-shell {
   position: relative;
   container-type: inline-size;
-  background-color: #f4e6c6;
+  background-color: #fbe3b5;
   background-image: url("../images/kundali_content_bg.png?v=462");
   background-repeat: no-repeat;
   background-position: top center;
@@ -8115,7 +8115,7 @@ body.kundali-page:has(#birth-form[hidden]) #kundali-chart .kundali-chart-line {
 
 body.kundali-page:has(#birth-form[hidden]) #kundali-chart .kundali-chart-label,
 body.kundali-page:has(#birth-form[hidden]) #kundali-chart text {
-  stroke: #f4e6c6;
+  stroke: #fbe3b5;
   transform: none;
 }
 
@@ -8162,7 +8162,7 @@ body.kundali-page:has(#birth-form[hidden]) #summary-table td {
     padding-bottom: calc(51 / 800 * 100cqw) !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
-    background-color: #f4e6c6 !important;
+    background-color: #fbe3b5 !important;
     background-image: url("../images/kundali_content_bg_phone.png?v=462") !important;
     background-repeat: no-repeat !important;
     background-position: top center !important;
@@ -8545,13 +8545,13 @@ body.remedy-page #results .kundali-open-card .remedy-planet-detail-table tr.reme
 }
 
 body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) {
-  background-color: #f4e6c6;
+  background-color: #fbe3b5;
   background-image: none;
 }
 
 body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #saptarishi.main-shell {
   container-type: inline-size;
-  background-color: #f4e6c6;
+  background-color: #fbe3b5;
   background-image: none;
   border: 0;
   box-shadow: none;
@@ -8668,7 +8668,7 @@ body.remedy-page:has(#remedy-form[hidden]) #results > section:first-child > .sec
     padding-bottom: calc(51 / 800 * 100cqw) !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
-    background-color: #f4e6c6 !important;
+    background-color: #fbe3b5 !important;
   }
 
   body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #saptarishi.main-shell::before {
