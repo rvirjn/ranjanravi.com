@@ -7945,7 +7945,7 @@ body.kundali-page:has(#birth-form[hidden]) #saptarishi.main-shell {
   position: relative;
   container-type: inline-size;
   background-color: #f4e6c6;
-  background-image: url("../images/kundali_content_bg.png?v=435");
+  background-image: url("../images/kundali_content_bg.png?v=462");
   background-repeat: no-repeat;
   background-position: top center;
   background-size: 100% auto;
@@ -8020,8 +8020,8 @@ body.kundali-page:has(#birth-form[hidden]) .birth-change-nav {
 }
 
 body.kundali-page:has(#birth-form[hidden]) #results {
-  /* 1002 = dropdown top (994) plus the cream gap under the chart (8). */
-  margin-top: calc(1002 / 916 * 100cqw + 1.75rem);
+  /* 1380.6 = 1002 for the old wide chart plus the extra height of the square chart (676.1 - 297.5). */
+  margin-top: calc(1380.6 / 916 * 100cqw + 1.75rem);
   margin-left: calc(71 / 916 * 100cqw);
   margin-right: calc(71 / 916 * 100cqw);
 }
@@ -8038,7 +8038,7 @@ body.kundali-page:has(#birth-form[hidden]) .summary-chart-row__chart {
   margin-top: calc(653.2 / 916 * 100cqw);
   left: calc(120 / 916 * 100cqw);
   width: calc(676.1 / 916 * 100cqw);
-  height: calc(297.5 / 916 * 100cqw);
+  height: calc(676.1 / 916 * 100cqw);
   aspect-ratio: auto;
   margin-bottom: 0;
   margin-left: 0;
@@ -8163,7 +8163,7 @@ body.kundali-page:has(#birth-form[hidden]) #summary-table td {
     padding-left: 0 !important;
     padding-right: 0 !important;
     background-color: #f4e6c6 !important;
-    background-image: url("../images/kundali_content_bg_phone.png?v=435") !important;
+    background-image: url("../images/kundali_content_bg_phone.png?v=462") !important;
     background-repeat: no-repeat !important;
     background-position: top center !important;
     background-size: 100% auto !important;
@@ -8208,7 +8208,7 @@ body.kundali-page:has(#birth-form[hidden]) #summary-table td {
     margin-top: calc(610.9 / 800 * 100cqw) !important;
     left: calc(84 / 800 * 100cqw) !important;
     width: calc(632 / 800 * 100cqw) !important;
-    height: calc(278.1 / 800 * 100cqw) !important;
+    height: calc(632 / 800 * 100cqw) !important;
   }
 
   body.kundali-page:has(#birth-form[hidden]) .birth-change-nav {
@@ -8226,7 +8226,7 @@ body.kundali-page:has(#birth-form[hidden]) #summary-table td {
   }
 
   body.kundali-page:has(#birth-form[hidden]) #results {
-    margin-top: calc(937.4 / 800 * 100cqw + 1.75rem) !important;
+    margin-top: calc(1291.3 / 800 * 100cqw + 1.75rem) !important;
     margin-left: var(--floral-side) !important;
     margin-right: var(--floral-side) !important;
   }
@@ -8341,7 +8341,7 @@ body.kundali-page:has(#birth-form[hidden]) #summary-table td {
     padding-right: 0 !important;
     background-color: #fce8bb !important;
     background-image:
-      url("../images/kundali_content_bg.png?v=435"),
+      url("../images/kundali_content_bg.png?v=462"),
       url("../images/kundali_border_left.png?v=378"),
       url("../images/kundali_border_right.png?v=378") !important;
     background-repeat: no-repeat, repeat-y, repeat-y !important;
