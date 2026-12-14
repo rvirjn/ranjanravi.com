@@ -5066,12 +5066,75 @@ const MAIN_CHART_MENU = [
 
 let mainChartPickerPayload = null;
 
+/** "Planet Transit" in the chart menu: today's transit, or the one for the age picked in Your Dasha. */
+const MAIN_CHART_TRANSIT_KEY = "transit";
+let mainChartTransit = null;
+let mainChartTransitAge = null;
+let mainChartTransitLoadedAge = null;
+let mainChartTransitTimer = 0;
+let mainChartTransitReq = 0;
+
+function transitChartSource(transit) {
+  if (!transit || typeof transit !== "object") return null;
+  const source = Array.isArray(transit.cells) && transit.cells.length
+    ? transit
+    : (transit.kundali_chart && typeof transit.kundali_chart === "object"
+      ? transit.kundali_chart
+      : transit);
+  const hasCells = Array.isArray(source.cells) && source.cells.length;
+  const hasPlanets = Array.isArray(source.planets) && source.planets.length;
+  return hasCells || hasPlanets ? source : null;
+}
+
+function transitMenuLabel(transit) {
+  return localizeTransitHeading(
+    String(transit?.heading || transit?.title || "Planet Transit").trim() || "Planet Transit"
+  );
+}
+
+/** Called when an age is picked in Your Dasha on the Kundali page. */
+function setMainChartTransitAge(ageYears) {
+  mainChartTransitAge = Number.isFinite(ageYears) ? ageYears : null;
+  const select = document.getElementById("kundali-chart-select");
+  if (select && select.value === MAIN_CHART_TRANSIT_KEY) loadMainChartTransit();
+}
+
+function loadMainChartTransit() {
+  const payload = mainChartPickerPayload;
+  if (!payload || mainChartTransitAge === mainChartTransitLoadedAge) return;
+  const ageYears = mainChartTransitAge;
+  const host = document.getElementById("kundali-chart");
+  window.clearTimeout(mainChartTransitTimer);
+  mainChartTransitTimer = window.setTimeout(async () => {
+    const req = ++mainChartTransitReq;
+    if (host) host.classList.add("is-loading");
+    try {
+      const transit = await fetchPlanetTransitFromApi(payload, ageYears);
+      if (req !== mainChartTransitReq || payload !== mainChartPickerPayload) return;
+      if (!transitChartSource(transit)) return;
+      mainChartTransit = transit;
+      mainChartTransitLoadedAge = ageYears;
+      const select = document.getElementById("kundali-chart-select");
+      const option = select?.querySelector(`option[value="${MAIN_CHART_TRANSIT_KEY}"]`);
+      if (option) option.textContent = transitMenuLabel(transit);
+      if (select && select.value === MAIN_CHART_TRANSIT_KEY) {
+        renderMainKundaliChart(MAIN_CHART_TRANSIT_KEY);
+      }
+    } catch {
+      /* keep the transit already shown */
+    } finally {
+      if (host && req === mainChartTransitReq) host.classList.remove("is-loading");
+    }
+  }, 280);
+}
+
 function ensureMainChartPickerBound() {
   const select = document.getElementById("kundali-chart-select");
   if (!select || select.dataset.bound === "1") return;
   select.dataset.bound = "1";
   select.addEventListener("change", () => {
     renderMainKundaliChart(select.value);
+    if (select.value === MAIN_CHART_TRANSIT_KEY) loadMainChartTransit();
   });
 }
 
@@ -5100,6 +5163,17 @@ function syncMainKundaliChartPicker(payload) {
     opt.textContent = formatMainChartMenuLabel(item.label, payload);
     select.appendChild(opt);
   }
+  window.clearTimeout(mainChartTransitTimer);
+  mainChartTransitReq += 1;
+  mainChartTransit = payload?.planet_transit || null;
+  mainChartTransitAge = null;
+  mainChartTransitLoadedAge = null;
+  if (transitChartSource(mainChartTransit)) {
+    const opt = document.createElement("option");
+    opt.value = MAIN_CHART_TRANSIT_KEY;
+    opt.textContent = transitMenuLabel(mainChartTransit);
+    select.appendChild(opt);
+  }
   select.value = "birth";
   select.title = birth.textContent;
 }
@@ -5107,6 +5181,10 @@ function syncMainKundaliChartPicker(payload) {
 function chartSourceForMainSelection(payload, key) {
   if (!payload) return null;
   const normalized = String(key || "birth").trim().toUpperCase();
+  if (normalized === MAIN_CHART_TRANSIT_KEY.toUpperCase()) {
+    const source = transitChartSource(mainChartTransit);
+    return source ? { source, title: transitMenuLabel(mainChartTransit) } : null;
+  }
   if (!normalized || normalized === "BIRTH") {
     return {
       source: payload.kundali_chart || payload,
@@ -5213,7 +5291,7 @@ function renderKundaliResponseIntoPage(kundaliPayload, targets = {}) {
 
   if (!viewTargets.skipShellUpdates) {
     if (document.getElementById("kundali-single-results")) {
-      renderCurrentDashaFromPayload(kundaliPayload);
+      renderCurrentDashaFromPayload(kundaliPayload, { onSelectAge: setMainChartTransitAge });
     }
     renderKundaliYogasFromPayload(kundaliPayload);
     renderKundaliDoshasFromPayload(kundaliPayload);
@@ -6964,23 +7042,14 @@ function bindPlanetTransitToDashaAge(payload, transitMount) {
 function renderPlanetTransitFromPayload(payload, host) {
   if (!host) return;
   const transit = payload?.planet_transit;
-  if (!transit || typeof transit !== "object") return;
-  const chartSource = Array.isArray(transit.cells) && transit.cells.length
-    ? transit
-    : (transit.kundali_chart && typeof transit.kundali_chart === "object"
-      ? transit.kundali_chart
-      : transit);
-  const hasCells = Array.isArray(chartSource.cells) && chartSource.cells.length;
-  const hasPlanets = Array.isArray(chartSource.planets) && chartSource.planets.length;
-  if (!hasCells && !hasPlanets) return;
+  const chartSource = transitChartSource(transit);
+  if (!chartSource) return;
 
   const wrap = document.createElement("div");
   wrap.className = "planet-transit-chart summary-chart-row__chart";
   const heading = document.createElement("h3");
   heading.className = "result-heading kundali-chart-heading";
-  heading.textContent = localizeTransitHeading(
-    String(transit.heading || transit.title || "Planet Transit").trim() || "Planet Transit"
-  );
+  heading.textContent = transitMenuLabel(transit);
   const chartHost = document.createElement("div");
   chartHost.className = "kundali-chart-host planet-transit-chart__host";
   wrap.append(heading, chartHost);
@@ -6999,13 +7068,9 @@ function renderCurrentDashaFromPayload(payload, hosts = {}) {
 
   const snapshot = computeCurrentDashaSnapshot(payload);
   const hasDasha = Boolean(snapshot?.current);
-  const hasTransit = Boolean(
-    payload?.planet_transit
-    && typeof payload.planet_transit === "object"
-    && (Array.isArray(payload.planet_transit.cells)
-      || Array.isArray(payload.planet_transit.planets)
-      || payload.planet_transit.kundali_chart)
-  );
+  // With hosts.onSelectAge the page shows the transit itself (Kundali page: in the chart menu).
+  const pageOwnsTransit = typeof hosts.onSelectAge === "function";
+  const hasTransit = !pageOwnsTransit && Boolean(transitChartSource(payload?.planet_transit));
   if (!hasDasha && !hasTransit) {
     if (section) section.hidden = true;
     return;
@@ -7016,7 +7081,9 @@ function renderCurrentDashaFromPayload(payload, hosts = {}) {
 
   const transitMount = document.createElement("div");
   transitMount.className = "planet-transit-mount";
-  const onSelectAge = hasTransit ? bindPlanetTransitToDashaAge(payload, transitMount) : null;
+  const onSelectAge = pageOwnsTransit
+    ? hosts.onSelectAge
+    : (hasTransit ? bindPlanetTransitToDashaAge(payload, transitMount) : null);
 
   if (hasDasha) {
     const layout = document.createElement("div");

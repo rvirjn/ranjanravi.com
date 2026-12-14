@@ -2148,7 +2148,8 @@ tbody tr:last-child td {
   width: 100%;
 }
 
-.planet-transit-mount.is-loading {
+.planet-transit-mount.is-loading,
+#kundali-chart.is-loading {
   opacity: 0.55;
   pointer-events: none;
 }
