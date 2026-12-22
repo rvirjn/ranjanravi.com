@@ -510,7 +510,7 @@ function isLocalDevUi() {
   return window.location.protocol === "file:" || host === "localhost" || host === "127.0.0.1";
 }
 
-/** Flask API: localhost:8081 in dev; Render URL in production. */
+/** Flask API: localhost:8081 in dev; saptarishiapi.ranjanravi.com in production. */
 function getFlaskApiOrigin() {
   if (CU && CU.getApiOrigin) return CU.getApiOrigin(C);
   return isLocalDevUi() ? `http://localhost:${C.FLASK_PORT}` : String(C.PRODUCTION_API_ORIGIN).replace(/\/$/, "");

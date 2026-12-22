@@ -13,8 +13,8 @@ const SAPTARISHI_CONSTANTS = {
   FLASK_PORT: 8081,
   /** Document base for relative assets when the browser shows /kundali, /auspicious, etc. */
   HTML_BASE: _DEPLOY_PREFIX + "/frontend/html/",
-  /** Production API (Render). Local UI uses localhost:8081 instead. */
-  PRODUCTION_API_ORIGIN: "https://api.ranjanravi.com",
+  /** Production API (AWS). Local UI uses localhost:8081 instead. */
+  PRODUCTION_API_ORIGIN: "https://saptarishiapi.ranjanravi.com",
   /** Public site (privacy, emails, native app). */
   SITE_NAME: "Saptarishi",
   SITE_ORIGIN: "https://saptarishi.ranjanravi.com",
