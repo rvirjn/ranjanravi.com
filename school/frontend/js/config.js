@@ -1,7 +1,7 @@
 (() => {
   /** Local Docker: nginx (school_ui) proxies /api to the school_flask container. */
   const LOCAL_API_BASE = "/api";
-  /** Production: Flask API hosted on Render. */
+  /** Production: Flask API on the AWS VM. */
   const PRODUCTION_API_BASE = "https://schoolapi.ranjanravi.com/api";
   const LOCAL_HOSTS = ["localhost", "127.0.0.1", "10.0.2.2"];
 
