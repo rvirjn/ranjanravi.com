@@ -575,7 +575,7 @@ def _js(obj: object) -> str:
 
 def emit(cores: dict[str, str], templates: dict[str, str], aliases: dict[str, str]) -> None:
     theme_pairs = sorted(THEMES.items(), key=lambda item: len(item[0]), reverse=True)
-    body = f"""// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+    body = f"""// Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
 /**
  * Hindi for sitting-planet effect lines (house grid Impact text).
  * Generated from houses.json sentence patterns. Do not edit by hand.

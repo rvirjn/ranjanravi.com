@@ -1,4 +1,4 @@
-// Copyright (c) 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+// Copyright (c) 2018-2026 Raviramamangalam Group. All rights reserved.
 /**
  * Hindi for planet and dosha remedy lists and practice lines.
  */

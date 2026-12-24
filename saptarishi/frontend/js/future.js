@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
 /** Future page: favourable dasha windows from natal houses, karakas, and transit. */
 (function futurePage() {
   const C = typeof SAPTARISHI_CONSTANTS !== "undefined" ? SAPTARISHI_CONSTANTS : null;

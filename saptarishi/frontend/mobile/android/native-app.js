@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
 /**
  * Native Android shell: top bar, bottom nav, menu, profiles,
  * and Home / Dasha / Horoscope / Do's & Don't screens.

@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
 /** Profile view and edit page (admin send-coupon). */
 
 (function profilePage(global) {

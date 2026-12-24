@@ -1,5 +1,5 @@
 /*
- * Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+ * Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
  * The sticky section bar under the site header (Kundali and Remedy pages).
  * Each item is a link to its section: <a data-jump="yog" href="#kundali-yog-section">.
  * "#saptarishi" is the top of the page.

@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
 /**
  * iPhone overlay: safe-area class, pull-to-refresh no-op. The app has no payments.
  * Native chrome (home, dock, menu) still comes from mobile/android/native-app.js.

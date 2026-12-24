@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
 /**
  * Muhurta page "Your kundali timeline": every Future topic (career, marriage, child, land,
  * foreign, wealth) for the kundali last opened, one call to ``/api/future/all``.

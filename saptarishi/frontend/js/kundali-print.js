@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
 /**
  * Kundali PDF only: the D9, D10, D30 and D60 charts with each planet's place in them, every
  * column of the planets table, each planet's reading, and the transit chart. On screen these

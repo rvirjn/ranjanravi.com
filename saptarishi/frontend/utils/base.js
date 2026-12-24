@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
 /**
  * Set <base href> and SAPTARISHI_DEPLOY_PREFIX for relative assets.
  * GitHub Pages: /saptarishi/frontend/html/kundali.html → prefix /saptarishi

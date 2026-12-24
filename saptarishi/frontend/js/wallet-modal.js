@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
 /** Add money modal: choose amount; on a phone pick a UPI app and Pay opens it, on a computer scan the QR. */
 
 (function walletModalModule(global) {

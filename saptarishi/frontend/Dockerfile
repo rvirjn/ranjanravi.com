@@ -1,4 +1,4 @@
-# Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+# Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
 # Saptarishi static UI (local Docker). Build from repo saptarishi/ (parent of frontend/):
 #   docker build -f frontend/Dockerfile -t saptarishi-ui:latest .
 FROM nginx:1.27-alpine

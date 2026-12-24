@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
 /**
  * Kundali page: the Navatara and Karak Marak menus. Each has folder tabs (Good / Take care / Bad,
  * Karak / Marak / Other) over a card of rows; a row opens with the details and what to do.

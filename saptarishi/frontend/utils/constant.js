@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
 
 /** Shared UI constants (keep in sync with backend/utils/constant.py where applicable). */
 const _DEPLOY_PREFIX =
@@ -36,7 +36,7 @@ const SAPTARISHI_CONSTANTS = {
   /** Public site (privacy, emails, native app). */
   SITE_NAME: "Saptarishi",
   SITE_ORIGIN: "https://saptarishi.raviramamangalam.com",
-  OPERATOR_NAME: "Raviramamangalam Group Pvt Ltd",
+  OPERATOR_NAME: "Raviramamangalam Group",
   /** Public / app contact. Change these; support and phone aliases follow below. */
   CONTACT_EMAIL: "support@raviramamangalam.com",
   CONTACT_PHONE: "9189336655",

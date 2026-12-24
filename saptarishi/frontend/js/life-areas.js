@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
 /**
  * Kundali page: Houses / Yogas / Doshas tabs. The Houses tab reads the houses by trikona
  * (Dharma 1-5-9, Artha 2-6-10, Kama 3-7-11, Moksha 4-8-12): the chart with those three houses

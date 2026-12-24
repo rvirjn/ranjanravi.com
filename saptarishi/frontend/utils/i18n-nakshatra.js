@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group. All rights reserved.
 /**
  * Hindi for the nakshatra details (remedy, deity, symbol, tree, directions, animal, colours).
  * Each value is a comma list; every part must be known, or the caller shows its own text.
