@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 ranjanravi.com. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
 
 const C = typeof SAPTARISHI_CONSTANTS !== "undefined" ? SAPTARISHI_CONSTANTS : null;
 const CU = window.SaptarishiCommonUtils || null;
@@ -510,7 +510,7 @@ function isLocalDevUi() {
   return window.location.protocol === "file:" || host === "localhost" || host === "127.0.0.1";
 }
 
-/** Flask API: localhost:8081 in dev; saptarishiapi.ranjanravi.com in production. */
+/** Flask API: localhost:8081 in dev; Render URL in production. */
 function getFlaskApiOrigin() {
   if (CU && CU.getApiOrigin) return CU.getApiOrigin(C);
   return isLocalDevUi() ? `http://localhost:${C.FLASK_PORT}` : String(C.PRODUCTION_API_ORIGIN).replace(/\/$/, "");
@@ -1930,19 +1930,6 @@ function applyChartHouseLordColor(el, cell) {
   }
 }
 
-function appendChartRashiNumber(parent, x, y, rashiNum, cell) {
-  const signEl = document.createElementNS("http://www.w3.org/2000/svg", "text");
-  signEl.setAttribute("x", String(x));
-  signEl.setAttribute("y", String(y));
-  signEl.setAttribute("class", "kundali-chart-label kundali-chart-label-rashi");
-  signEl.setAttribute("text-anchor", "middle");
-  signEl.setAttribute("dominant-baseline", "middle");
-  signEl.textContent = String(rashiNum);
-  applyChartHouseLordColor(signEl, cell);
-  parent.appendChild(signEl);
-  return signEl;
-}
-
 function planetByNameFromPayload(payload, name) {
   const want = normalizeText(name);
   if (!want) return null;
@@ -2057,114 +2044,6 @@ function chartPlanetExponentParts(entry) {
     });
   }
   return parts;
-}
-
-const CHART_PLANET_EXPONENT_DY = "-2.87";
-const CHART_PLANET_EXPONENT_RESET_DY = "2.87";
-
-function appendChartPlanetExponent(textEl, entry, exponentDy) {
-  const parts = chartPlanetExponentParts(entry);
-  if (!parts.length) return;
-  const up = exponentDy || CHART_PLANET_EXPONENT_DY;
-  const down = exponentDy ? String(Math.abs(Number(exponentDy))) : CHART_PLANET_EXPONENT_RESET_DY;
-  parts.forEach((part, i) => {
-    const el = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
-    if (part.colorFromPlanet) {
-      applyPlanetChartColor(el, entry);
-      el.classList.add("kundali-chart-planet-exponent", "kundali-chart-planet-degree");
-    } else {
-      el.setAttribute("class", part.className);
-    }
-    if (i === 0) el.setAttribute("dy", up);
-    el.textContent = part.text;
-    textEl.appendChild(el);
-  });
-  const reset = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
-  reset.setAttribute("dy", down);
-  reset.textContent = "\u200b";
-  textEl.appendChild(reset);
-}
-
-function appendSittingPlanetTspans(textEl, entry, prefix, layout, options) {
-  const label = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
-  if (layout.x != null) label.setAttribute("x", String(layout.x));
-  if (layout.dy != null) label.setAttribute("dy", layout.dy);
-  label.textContent = prefix + entry.label;
-  stylePlanetTspan(label, entry, options.strengthMax);
-  textEl.appendChild(label);
-
-  if (!options.showHouseMarks) return;
-  appendChartPlanetExponent(textEl, entry, options.exponentDy);
-}
-
-/** Per-planet colored tspans; x/dy only on line/row starts (same layout as plain text rows). */
-function appendColoredPlanetsToText(textEl, planets, anchorX, options = {}) {
-  const showHouseMarks = Boolean(options.showHouseMarks);
-  const {
-    rowMode = false,
-    firstDy = "0",
-    rowDy = showHouseMarks ? "1.2em" : "1.05em",
-    gap = showHouseMarks ? "  " : " ",
-    leadGap = false,
-    strengthMax,
-    exponentDy
-  } = options;
-  const list = planets || [];
-  if (!list.length) return;
-  const planetOpts = { strengthMax, showHouseMarks, exponentDy };
-
-  if (rowMode) {
-    const perRow = Math.max(1, Number(options.perRow) || 2);
-    const rows = [];
-    for (let i = 0; i < list.length; i += perRow) rows.push(list.slice(i, i + perRow));
-    rows.forEach((row, ri) => {
-      row.forEach((entry, pi) => {
-        const layout = {};
-        if (pi === 0 && anchorX != null) {
-          layout.x = anchorX;
-          layout.dy = ri === 0 ? firstDy : rowDy;
-        } else if (pi === 0) {
-          layout.dy = ri === 0 ? firstDy : rowDy;
-        }
-        const prefix = pi > 0 || (leadGap && pi === 0) ? gap : "";
-        appendSittingPlanetTspans(textEl, entry, prefix, layout, planetOpts);
-      });
-    });
-    return;
-  }
-
-  list.forEach((entry, i) => {
-    const layout = {};
-    if (i === 0 && anchorX != null) {
-      layout.x = anchorX;
-      layout.dy = firstDy;
-    }
-    const prefix = i > 0 || (leadGap && i === 0) ? gap : "";
-    appendSittingPlanetTspans(textEl, entry, prefix, layout, planetOpts);
-  });
-}
-
-function createChartLineTextEl(x, y, anchor) {
-  const el = document.createElementNS("http://www.w3.org/2000/svg", "text");
-  el.setAttribute("x", String(x));
-  el.setAttribute("y", String(y));
-  el.setAttribute("class", "kundali-chart-label kundali-chart-label-planets");
-  el.setAttribute("text-anchor", anchor);
-  el.setAttribute("dominant-baseline", "middle");
-  return el;
-}
-
-function createPlanetTextEl(x, y, anchor, dense) {
-  const plEl = document.createElementNS("http://www.w3.org/2000/svg", "text");
-  plEl.setAttribute("x", String(x));
-  plEl.setAttribute("y", String(y));
-  plEl.setAttribute(
-    "class",
-    `kundali-chart-label kundali-chart-label-planets${dense ? " kundali-chart-label-planets--dense" : ""}`
-  );
-  plEl.setAttribute("text-anchor", anchor);
-  plEl.setAttribute("dominant-baseline", "middle");
-  return plEl;
 }
 
 /** Nava-tara row shading depth from API ``auspicious`` (yes/no in data.json). */
@@ -2822,32 +2701,6 @@ function appendAdverseSheetRemedyHint(sheet, options = {}) {
   sheet.appendChild(wrap);
 }
 
-function appendPlanetDignityBeforeStatus(parent, section) {
-  const text = String(section?.dignity_effect || "").trim();
-  if (!text) return;
-  const dignity = document.createElement("p");
-  dignity.className = "house-planets-sheet__dignity";
-  const kind = String(section.dignity_effect_label || "").trim().toLowerCase();
-  if (kind === "exalted" || kind === "debilitated") {
-    dignity.classList.add(`house-planets-sheet__dignity--${kind}`);
-  }
-  const full = chartText(text);
-  const phrase = String(section?.dignity_effect_phrase || "").trim();
-  const phraseHi = phrase ? chartText(phrase) : "";
-  const at = phraseHi && phraseHi !== phrase ? full.indexOf(phraseHi) : -1;
-  if (at >= 0) {
-    if (at > 0) dignity.appendChild(document.createTextNode(full.slice(0, at)));
-    const strong = document.createElement("strong");
-    strong.textContent = phraseHi;
-    dignity.appendChild(strong);
-    const after = full.slice(at + phraseHi.length);
-    if (after) dignity.appendChild(document.createTextNode(after));
-  } else {
-    dignity.textContent = full;
-  }
-  parent.appendChild(dignity);
-}
-
 function createPlanetStatusSheetElement(rowData, allRows, descriptions) {
   const sheet = document.createElement("div");
   sheet.className = "house-planets-sheet planet-status-sheet";
@@ -2972,10 +2825,6 @@ function renderPlanetStatusTiles(container, rows, options = {}) {
     }
     panel.appendChild(sheet);
 
-    if (planetStatusTileIsAdverse(rowData)) {
-      applyAdverseHouseTileContentLock(btn, panel);
-    }
-
     wrap.append(btn, panel);
     container.appendChild(wrap);
   }
@@ -3077,7 +2926,6 @@ function renderStatusGridDescriptionSections(descEl, entry, options = {}) {
         const wrap = document.createElement("div");
         wrap.className = "house-planets-sheet__planet-read";
         const role = normalizeText(section.role);
-        appendPlanetDignityBeforeStatus(wrap, section);
         const isAspect = role === "aspect" || role === "aspected" || role === "aspected planet";
         const hideStatusTitle = isAspect || role === "sitting in this house";
         if (!hideStatusTitle) {
@@ -3198,8 +3046,18 @@ function isPlanetFormedMatchLine(item) {
   return /^.+\sforms\s.+\.?$/i.test(text.trim());
 }
 
-function appendHouseDescriptionLabeledList(parent, label, items, kind) {
-  if (!Array.isArray(items) || !items.length) return;
+/**
+ * A line is shown only with its Impact. The backend sends ``impact`` only when at least two
+ * different books state the result and their conditions hold in this chart; nothing is counted here.
+ */
+function hasBookResult(item) {
+  if (!item || typeof item !== "object" || Array.isArray(item) || isPlanetFormedMatchLine(item)) return false;
+  return Boolean(String(item.impact || "").trim());
+}
+
+function appendHouseDescriptionLabeledList(parent, label, allItems, kind) {
+  const items = (Array.isArray(allItems) ? allItems : []).filter(hasBookResult);
+  if (!items.length) return;
   const wrap = document.createElement("div");
   wrap.className = "house-planets-sheet__pc";
   const heading = document.createElement("strong");
@@ -3214,7 +3072,6 @@ function appendHouseDescriptionLabeledList(parent, label, items, kind) {
   const list = document.createElement("ol");
   list.className = "house-planets-sheet__pc-list";
   for (const item of items) {
-    if (isPlanetFormedMatchLine(item)) continue;
     const li = document.createElement("li");
     const rendered = appendProsConsLineContent(li, item);
     if (rendered) list.appendChild(li);
@@ -3235,8 +3092,9 @@ function appendSourceBookTitle(title, source, index) {
   title.appendChild(label);
   const hi = summaryLangHi();
   const book = String((hi && source.book_hi) || source.book || "").trim();
+  const quoting = String((hi && source.quoting_hi) || source.quoting || "").trim();
   const bits = [];
-  if (book) bits.push(`${book}.`);
+  if (book) bits.push(quoting ? `${book} (${chartText("quoting")} ${quoting}).` : `${book}.`);
   const chapter = sourceLocatorText(source.chapter);
   const page = sourceLocatorText(source.page);
   const shloka = sourceLocatorText(source.verse);
@@ -3323,6 +3181,12 @@ function sourceNote(label, text) {
   return line;
 }
 
+/** ``key`` of a book result in the language of the page; English when there is no Hindi for it. */
+function hindiOrEnglish(entry, key) {
+  const hindi = summaryLangHi() ? String(entry[`${key}_hi`] || "").trim() : "";
+  return hindi || String(entry[key] || "").trim();
+}
+
 /** Book, version, author and publisher, page, paragraph, the line, and the full paragraph. */
 function appendProsConsSources(li, item) {
   const sources = item && typeof item === "object" && !Array.isArray(item) ? item.sources : null;
@@ -3333,7 +3197,7 @@ function appendProsConsSources(li, item) {
   toggle.type = "button";
   toggle.className = "house-planets-sheet__sources-toggle";
   toggle.setAttribute("aria-expanded", "false");
-  const count = sources.length;
+  const count = Number.isInteger(item.books_count) ? item.books_count : sources.length;
   toggle.textContent = chartText(
     count === 1 ? "Sources of Truth · From 1 book" : `Sources of Truth · From ${count} books`
   );
@@ -3365,12 +3229,35 @@ function appendProsConsSources(li, item) {
       return hindi || (printedOnly ? "" : String(source[key] || "").trim());
     };
     const appendNotes = () => {
-      [["conditions", "Condition:"], ["derivation", "Derived from"], ["limitation", "Limitation"]].forEach(
+      const placement = hindiOrEnglish(source, "placement");
+      if (placement) block.appendChild(sourceNote("Placement the book speaks of:", ` ${placement}`));
+      [["conditions", "Book's condition:"], ["derivation", "Derived from"], ["limitation", "Limitation"]].forEach(
         ([key, label]) => {
           const note = sourceNote(label, ` ${pick(key)}`);
           if (note) block.appendChild(note);
         }
       );
+      const metLines = hi && source.condition_met_hi ? source.condition_met_hi : source.condition_met;
+      const met = Array.isArray(metLines) ? metLines : [];
+      const metText = [placement ? chartText("This placement is in your chart.") : "", ...met]
+        .map((bit) => String(bit || "").trim())
+        .filter(Boolean)
+        .join(" ");
+      const metNote = sourceNote("Condition met in your chart:", ` ${metText}`);
+      if (metNote) block.appendChild(metNote);
+      const passages = Number(source.passages) || 0;
+      if (passages > 1) {
+        block.appendChild(sourceNote("Passages:", ` ${passages} ${chartText("passages in this book, counted as 1 book")}`));
+      }
+      const quoting = hi && source.quoted_by_hi ? source.quoted_by_hi : source.quoted_by;
+      const quotedBy = Array.isArray(quoting) ? quoting.filter(Boolean) : [];
+      if (quotedBy.length) {
+        block.appendChild(
+          sourceNote("Also quoted in:", ` ${quotedBy.join(", ")} (${chartText("counted as this one book")})`)
+        );
+      }
+      const note = sourceNote("Note:", ` ${hindiOrEnglish(source, "note")}`);
+      if (note) block.appendChild(note);
     };
     if (printedOnly) {
       block.appendChild(sourceNote("Paragraph from book:", ` ${original}`));
@@ -3381,12 +3268,16 @@ function appendProsConsSources(li, item) {
     const line = pick("line");
     const paragraph = pick("paragraph");
     const same = line && paragraph && line.replace(/\s+/g, " ") === paragraph.replace(/\s+/g, " ");
-    if (paragraph) block.appendChild(sourceNote("Paragraph from book:", ` ${paragraph}`));
-    if (line && !same) block.appendChild(sourceNote("Summary of Paragraph:", ` ${line}`));
-    else if (line && !paragraph) block.appendChild(sourceNote("Summary of Paragraph:", ` ${line}`));
+    const translated = Boolean(String(source.translation || "").trim());
+    if (line && !same) block.appendChild(sourceNote("The book says:", ` ${line}`));
+    if (paragraph) {
+      block.appendChild(
+        sourceNote(translated ? "Paragraph (English translation):" : "Paragraph from book:", ` ${paragraph}`)
+      );
+    }
     if (original && original !== paragraph) {
       const language = String(source.original_language || "").trim();
-      const label = language ? `${chartText("Printed text")} (${language})` : chartText("Printed text");
+      const label = language ? `${chartText("Printed text")} (${chartText(language)})` : chartText("Printed text");
       const printed = document.createElement("div");
       printed.className = "house-planets-sheet__source-note";
       const name = document.createElement("span");
@@ -3407,17 +3298,31 @@ function appendProsConsSources(li, item) {
 /** Render a Pros/Cons line; yoga/dosh lines get an i-button after the match name. */
 function appendProsConsImpact(li, item) {
   const impact = item && typeof item === "object" && !Array.isArray(item)
-    ? String(item.impact || "").trim()
+    ? hindiOrEnglish(item, "impact")
     : "";
   if (!impact) return;
-  const impactHi = summaryLangHi() ? String(item.impact_hi || "").trim() : "";
   const line = document.createElement("div");
   line.className = "house-planets-sheet__pc-impact";
   const label = document.createElement("span");
   label.className = "house-planets-sheet__pc-impact-label";
   label.textContent = chartText("Impact:");
-  line.append(label, document.createTextNode(` ${impactHi || chartText(impact)}`));
+  line.append(label, document.createTextNode(` ${impact}`));
+  const book = hindiOrEnglish(item, "impact_book");
+  if (item.impact_translation) {
+    const tag = document.createElement("span");
+    tag.className = "house-planets-sheet__pc-impact-tag";
+    tag.textContent = book ? `${chartText("translation")} · ${book}` : chartText("translation");
+    line.append(document.createTextNode(" "), tag);
+  }
   li.appendChild(line);
+  const printed = String(item.impact_printed || "").trim();
+  if (item.impact_translation && printed) {
+    const language = String(item.impact_printed_language || "").trim();
+    const name = language ? `${chartText("Printed text")} (${chartText(language)}):` : `${chartText("Printed text")}:`;
+    const note = sourceNote(name, ` ${printed}`);
+    note.classList.add("house-planets-sheet__pc-impact-printed");
+    li.appendChild(note);
+  }
 }
 
 function appendProsConsLineContent(li, item) {
@@ -3790,7 +3695,6 @@ function renderHousePlanetsTiles(container, rows, options = {}) {
         house: houseNum,
         planet: hasLord ? normalizeText(lordRaw || lordName) : ""
       });
-      applyAdverseHouseTileContentLock(btn, panel);
     }
 
     wrap.append(btn, panel);
@@ -4206,12 +4110,6 @@ function aspectEyeLabelFontPx(aspectCount) {
   return 1.75;
 }
 
-/** Approx half-size of the aspect eye (viewBox units) for placement clearance. */
-function estimateAspectEyeHalfSize(aspectCount, crowded) {
-  const { sx, sy } = aspectEyeShapeScale(aspectCount, crowded);
-  return { halfW: 6.2 * sx, halfH: 5.9 * sy, sx, sy };
-}
-
 /**
  * Place the aspect eye clear of sitting planets / rashi labels (toward chart center / free corner).
  */
@@ -4324,13 +4222,16 @@ function appendAspectEyeWithPlanets(parentG, aspectPlanets, originX, originY, op
 
   const n = list.length;
   const crowded = Boolean(options.crowded);
-  const { sx, sy } = aspectEyeShapeScale(n, crowded);
-  const fontPx = aspectEyeLabelFontPx(n);
+  const fit = Number(options.scale) > 0 ? Number(options.scale) : 1;
+  const shape = aspectEyeShapeScale(n, crowded);
+  const sx = shape.sx * fit;
+  const sy = shape.sy * fit;
+  const fontPx = aspectEyeLabelFontPx(n) * fit;
   // One comma-separated row up to 4; wrap after that.
   const cols = n <= 4 ? n : Math.min(3, n);
   const rows = Math.ceil(n / cols);
-  const cellH = Math.max(fontPx + 0.3, rows === 1 ? 1.65 : 1.5);
-  const gapY = 0.16;
+  const cellH = Math.max(fontPx + 0.3 * fit, (rows === 1 ? 1.65 : 1.5) * fit);
+  const gapY = 0.16 * fit;
   const contentH = rows * cellH + Math.max(0, rows - 1) * gapY;
 
   const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
@@ -4413,22 +4314,6 @@ function appendAspectEyeWithPlanets(parentG, aspectPlanets, originX, originY, op
   }
 
   parentG.appendChild(g);
-}
-
-function appendHouseAspectEyes(houseGroup, cell, planetOpts) {
-  const aspects = cell.aspecting_planets || [];
-  if (!aspects.length) return;
-  const sittingCount = (cell.planets || []).length;
-  const origin = aspectClusterOriginForHouse(
-    cell,
-    sittingCount,
-    aspects.length,
-    planetOpts && planetOpts.manuscriptFit
-  );
-  appendAspectEyeWithPlanets(houseGroup, aspects, origin.x, origin.y, {
-    ...planetOpts,
-    crowded: Boolean(origin.crowded)
-  });
 }
 
 /** Traditional North Indian chart: diagonals + diamond house regions (SVG). */
@@ -4531,7 +4416,6 @@ function buildBirthLagnaHouseDetail(houseNum, payload) {
   const wrap = document.createElement("div");
   wrap.className = "kundali-chart-house-detail__body";
   wrap.appendChild(sheet);
-  if (adverse) applyAdverseHouseTileContentLock(wrap, wrap);
   return wrap;
 }
 
@@ -4588,27 +4472,343 @@ function bindBirthLagnaHouseDetails(chartHost, payload) {
   });
 }
 
-/** Pull sitting labels off the printed lines into the open part of each house. */
-function nudgeManuscriptHouseLabel(house, cx, cy) {
-  const shift = {
-    1: [0, 8],
-    2: [-6, -1],
-    3: [-2, 5],
-    4: [9, -2],
-    5: [-1, 2],
-    6: [-5, -7],
-    7: [0, -8],
-    8: [5, -7],
-    9: [1, 2],
-    10: [-9, -2],
-    11: [2, 5],
-    12: [6, -1]
-  }[house];
-  if (!shift) return { x: cx, y: cy };
-  return {
-    x: Math.min(94, Math.max(6, cx + shift[0])),
-    y: Math.min(94, Math.max(6, cy + shift[1]))
+/* ---------- Fit each house's sign, planets and aspect eye inside its box ----------
+   Every label is measured, then placed where it fits inside the house lines without
+   touching another label. A crowded house gets smaller text rather than spilling over. */
+
+/** Chart font sizes (viewBox units) at full scale; match .kundali-chart-* in styles.css. */
+const CHART_FONT = { planet: 4.75, degree: 2.75, power: 3, rashi: 4.9 };
+/** Font scales tried, largest first, until a house's labels fit. */
+const CHART_LABEL_SCALES = [1, 0.92, 0.85, 0.78, 0.72, 0.66, 0.6, 0.55, 0.5, 0.45];
+/** Keep glyphs this far inside the house lines (viewBox units). */
+const CHART_HOUSE_MARGIN = 1.1;
+/** Degree / dignity marks sit this far above the planet baseline (times the planet font). */
+const CHART_EXPONENT_RAISE = 0.42;
+
+let chartMeasureCtx = null;
+const chartMeasureCache = new Map();
+const chartHouseShapeCache = new Map();
+
+function chartFontFamily(host) {
+  let family = "";
+  try {
+    family = getComputedStyle(host || document.documentElement).getPropertyValue("--font-ui").trim();
+  } catch {
+    family = "";
+  }
+  return family || '"Segoe UI", "Nirmala UI", Mangal, system-ui, sans-serif';
+}
+
+/** Text width in viewBox units. Uses a canvas, so it works while the chart is hidden. */
+function measureChartText(text, fontPx, weight, family) {
+  const key = `${weight}|${family}|${text}`;
+  let per100 = chartMeasureCache.get(key);
+  if (per100 == null) {
+    if (!chartMeasureCtx) chartMeasureCtx = document.createElement("canvas").getContext("2d");
+    if (chartMeasureCtx) {
+      chartMeasureCtx.font = `${weight} 100px ${family}`;
+      per100 = chartMeasureCtx.measureText(text).width;
+    }
+    if (!per100) per100 = 62 * Array.from(text).length;
+    chartMeasureCache.set(key, per100);
+  }
+  return ((per100 * fontPx) / 100) * 1.06;
+}
+
+/** House polygon as half-planes ``a*x + b*y + c >= 0`` (distance inside), plus its bounds. */
+function chartHouseShape(house) {
+  if (chartHouseShapeCache.has(house)) return chartHouseShapeCache.get(house);
+  const pts = String(BIRTH_LAGNA_HOUSE_POLYGONS[house] || "")
+    .trim()
+    .split(/\s+/)
+    .map((p) => p.split(",").map(Number));
+  if (pts.length < 3) return null;
+  let area = 0;
+  pts.forEach(([x1, y1], i) => {
+    const [x2, y2] = pts[(i + 1) % pts.length];
+    area += x1 * y2 - x2 * y1;
+  });
+  const s = Math.sign(area) || 1;
+  const planes = pts.map(([x1, y1], i) => {
+    const [x2, y2] = pts[(i + 1) % pts.length];
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    return {
+      a: (-s * (y2 - y1)) / len,
+      b: (s * (x2 - x1)) / len,
+      c: (s * ((y2 - y1) * x1 - (x2 - x1) * y1)) / len
+    };
+  });
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const shape = {
+    planes,
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys)
   };
+  chartHouseShapeCache.set(house, shape);
+  return shape;
+}
+
+/** X range where a point at height ``y`` is at least ``margin`` inside the house. */
+function chartHouseXRange(shape, y, margin) {
+  let lo = -Infinity;
+  let hi = Infinity;
+  for (const { a, b, c } of shape.planes) {
+    const need = margin - b * y - c;
+    if (Math.abs(a) < 1e-9) {
+      if (need > 1e-9) return null;
+    } else if (a > 0) {
+      lo = Math.max(lo, need / a);
+    } else {
+      hi = Math.min(hi, need / a);
+    }
+  }
+  return lo <= hi ? [lo, hi] : null;
+}
+
+/** X range for a box spanning ``yTop``–``yBot`` to sit fully inside the house. */
+function chartHouseBandRange(shape, yTop, yBot, margin) {
+  const top = chartHouseXRange(shape, yTop, margin);
+  const bot = top && chartHouseXRange(shape, yBot, margin);
+  if (!bot) return null;
+  const lo = Math.max(top[0], bot[0]);
+  const hi = Math.min(top[1], bot[1]);
+  return lo <= hi ? [lo, hi] : null;
+}
+
+function chartBoxesOverlap(a, b, pad) {
+  return a.x1 < b.x2 + pad && b.x1 < a.x2 + pad && a.y1 < b.y2 + pad && b.y1 < a.y2 + pad;
+}
+
+/** One planet's label plus its degree / dignity marks, measured at full scale. */
+function measureChartPlanetChip(entry, showHouseMarks, family) {
+  const parts = showHouseMarks ? chartPlanetExponentParts(entry) : [];
+  let width = measureChartText(entry.label, CHART_FONT.planet, 700, family);
+  for (const part of parts) {
+    width += part.colorFromPlanet
+      ? measureChartText(part.text, CHART_FONT.degree, 700, family)
+      : measureChartText(part.text, CHART_FONT.power, 800, family);
+  }
+  return { entry, parts, width };
+}
+
+/** Split planets into rows of ``perRow``. */
+function chartChipRows(chips, perRow) {
+  const rows = [];
+  for (let i = 0; i < chips.length; i += perRow) rows.push(chips.slice(i, i + perRow));
+  return rows;
+}
+
+/** Stack the rows top to bottom; return every position where all of them fit, best first. */
+function chartBlockCandidates(shape, rows, gap, target, margin) {
+  const height = rows.reduce((sum, r) => sum + r.ascent + r.descent, 0) + gap * (rows.length - 1);
+  const out = [];
+  for (let top = shape.minY + margin; top + height <= shape.maxY - margin + 1e-6; top += 0.25) {
+    let y = top;
+    const placed = [];
+    let xOff = 0;
+    for (const row of rows) {
+      const yBot = y + row.ascent + row.descent;
+      const range = chartHouseBandRange(shape, y, yBot, margin);
+      if (!range || range[1] - range[0] < row.width) break;
+      const half = row.width / 2;
+      const cx = Math.min(range[1] - half, Math.max(range[0] + half, target.x));
+      xOff += Math.abs(cx - target.x);
+      placed.push({ row, x1: cx - half, x2: cx + half, y1: y, y2: yBot, cx, baseline: y + row.ascent });
+      y = yBot + gap;
+    }
+    if (placed.length !== rows.length) continue;
+    const score = Math.abs(top + height / 2 - target.y) + (0.6 * xOff) / rows.length;
+    out.push({ placed, score });
+  }
+  out.sort((p, q) => p.score - q.score);
+  return out;
+}
+
+/** Aspect eye size (offsets from its centre) at ``scale``. */
+function chartEyeExtent(aspectCount, crowded, scale) {
+  const { sx, sy } = aspectEyeShapeScale(aspectCount, crowded);
+  return {
+    halfW: 6.1 * sx * scale + 0.2,
+    up: 5.0 * sy * scale + 0.2,
+    down: 3.9 * sy * scale + 0.2
+  };
+}
+
+/** Nearest spot to ``pref`` where the eye fits in the house and clears ``boxes``. */
+function placeChartEye(shape, extent, boxes, pref) {
+  const margin = CHART_HOUSE_MARGIN * 0.6;
+  let best = null;
+  for (let y = shape.minY + extent.up; y <= shape.maxY - extent.down; y += 0.5) {
+    const range = chartHouseBandRange(shape, y - extent.up, y + extent.down, margin);
+    if (!range || range[1] - range[0] < 2 * extent.halfW) continue;
+    for (let x = range[0] + extent.halfW; x <= range[1] - extent.halfW + 1e-6; x += 0.5) {
+      const box = { x1: x - extent.halfW, x2: x + extent.halfW, y1: y - extent.up, y2: y + extent.down };
+      if (boxes.some((b) => chartBoxesOverlap(box, b, 0.3))) continue;
+      const d = Math.hypot(x - pref.x, y - pref.y);
+      if (!best || d < best.d) best = { x, y, d };
+    }
+  }
+  return best;
+}
+
+/** Rows-per-line choices for ``n`` planets, most natural first. */
+function chartPerRowChoices(n) {
+  const order = [2, 3, 1, 4, 5, 6, 7, 8, 9];
+  return order.filter((k) => k <= Math.max(1, n));
+}
+
+/**
+ * Lay out one house: sign number, sitting planets (rows), aspect eye.
+ * Returns { scale, placed: [{row, x1, x2, baseline}], eye: {x, y, scale} | null }.
+ */
+function layoutChartHouse(cell, chips, rashiText, aspectCount, opts) {
+  const shape = chartHouseShape(cell.house);
+  const target = { x: cell.cx ?? 50, y: cell.cy ?? 50 };
+  const crowded = chips.length > 0;
+  const eyePref = aspectCount
+    ? aspectClusterOriginForHouse(cell, chips.length, aspectCount, opts.manuscriptFit)
+    : null;
+  const rashiWidth = rashiText ? measureChartText(rashiText, CHART_FONT.rashi, 600, opts.family) : 0;
+  const rashiLast = cell.house === 7;
+  const hasMarks = chips.some((c) => c.parts.length);
+
+  const buildRows = (scale, perRow) => {
+    const F = CHART_FONT.planet * scale;
+    const gapX = 0.45 * F;
+    const rows = chartChipRows(chips, perRow).map((items) => ({
+      kind: "planets",
+      items,
+      gapX,
+      width: items.reduce((sum, c) => sum + c.width * scale, 0) + gapX * (items.length - 1),
+      ascent: (hasMarks ? 0.95 : 0.82) * F,
+      descent: 0.3 * F
+    }));
+    if (rashiText) {
+      const R = CHART_FONT.rashi * Math.max(scale, 0.7);
+      const rashiRow = { kind: "rashi", width: rashiWidth * Math.max(scale, 0.7), ascent: 0.74 * R, descent: 0.06 * R };
+      if (rashiLast) rows.push(rashiRow);
+      else rows.unshift(rashiRow);
+    }
+    return { rows, gap: 0.15 * F };
+  };
+
+  const boxesOf = (placed) => placed.map((p) => ({ x1: p.x1, x2: p.x2, y1: p.y1, y2: p.y2 }));
+
+  for (const scale of CHART_LABEL_SCALES) {
+    const eyeScales = aspectCount ? [scale, scale * 0.8, scale * 0.65] : [null];
+    for (const eyeScale of eyeScales) {
+      let best = null;
+      for (const perRow of chartPerRowChoices(chips.length)) {
+        const { rows, gap } = buildRows(scale, perRow);
+        const candidates = chartBlockCandidates(shape, rows, gap, target, CHART_HOUSE_MARGIN);
+        for (const cand of candidates.slice(0, aspectCount ? 40 : 1)) {
+          let eye = null;
+          if (aspectCount) {
+            const extent = chartEyeExtent(aspectCount, crowded, eyeScale);
+            const spot = placeChartEye(shape, extent, boxesOf(cand.placed), eyePref);
+            if (!spot) continue;
+            eye = { x: spot.x, y: spot.y, scale: eyeScale };
+          }
+          const score = cand.score + (eye ? 0.15 * Math.hypot(eye.x - eyePref.x, eye.y - eyePref.y) : 0);
+          if (!best || score < best.score) best = { scale, placed: cand.placed, eye, score };
+          break;
+        }
+        // Keep two planets a line when that fits; only fall back to other line widths otherwise.
+        if (best) break;
+      }
+      if (best) return best;
+    }
+  }
+
+  // Nothing fits even at the smallest size: smallest text, one planet a line, at the house centre.
+  const scale = CHART_LABEL_SCALES[CHART_LABEL_SCALES.length - 1];
+  const { rows, gap } = buildRows(scale, 1);
+  const loose = chartBlockCandidates(shape, rows, gap, target, 0)[0];
+  let placed = loose && loose.placed;
+  if (!placed) {
+    let y = target.y - (rows.reduce((s, r) => s + r.ascent + r.descent, 0) + gap * (rows.length - 1)) / 2;
+    placed = rows.map((row) => {
+      const p = { row, x1: target.x - row.width / 2, x2: target.x + row.width / 2, y1: y, y2: y + row.ascent + row.descent, cx: target.x, baseline: y + row.ascent };
+      y = p.y2 + gap;
+      return p;
+    });
+  }
+  const eye = aspectCount ? { x: eyePref.x, y: eyePref.y, scale: scale * 0.65 } : null;
+  return { scale, placed, eye };
+}
+
+/** Draw one house's sign, planets and aspect eye from {@link layoutChartHouse}. */
+function appendFittedHouseLabels(g, cell, planetOpts) {
+  const ns = "http://www.w3.org/2000/svg";
+  const showHouseMarks = Boolean(planetOpts.showHouseMarks);
+  const chips = (cell.planets || []).map((entry) =>
+    measureChartPlanetChip(entry, showHouseMarks, planetOpts.family)
+  );
+  const rashiNum = rashiNumberFromCell(cell);
+  const rashiText = rashiNum != null ? String(rashiNum) : "";
+  const aspects = cell.aspecting_planets || [];
+  const layout = layoutChartHouse(cell, chips, rashiText, aspects.length, planetOpts);
+  const scale = layout.scale;
+
+  // Aspect eye first (behind), then the sign and planets on top.
+  if (layout.eye) {
+    appendAspectEyeWithPlanets(g, aspects, layout.eye.x, layout.eye.y, {
+      ...planetOpts,
+      crowded: chips.length > 0,
+      scale: layout.eye.scale
+    });
+  }
+
+  for (const p of layout.placed) {
+    if (p.row.kind === "rashi") {
+      const signEl = document.createElementNS(ns, "text");
+      signEl.setAttribute("x", String(p.cx));
+      signEl.setAttribute("y", String(p.baseline));
+      signEl.setAttribute("class", "kundali-chart-label kundali-chart-label-rashi");
+      signEl.setAttribute("text-anchor", "middle");
+      signEl.style.fontSize = `${CHART_FONT.rashi * Math.max(scale, 0.7)}px`;
+      signEl.textContent = rashiText;
+      applyChartHouseLordColor(signEl, cell);
+      g.appendChild(signEl);
+      continue;
+    }
+    let x = p.x1;
+    for (const chip of p.row.items) {
+      const F = CHART_FONT.planet * scale;
+      const textEl = document.createElementNS(ns, "text");
+      textEl.setAttribute("x", String(x));
+      textEl.setAttribute("y", String(p.baseline));
+      textEl.setAttribute("text-anchor", "start");
+      textEl.setAttribute("class", "kundali-chart-label kundali-chart-label-planets");
+      textEl.style.fontSize = `${F}px`;
+
+      const label = document.createElementNS(ns, "tspan");
+      label.textContent = chip.entry.label;
+      stylePlanetTspan(label, chip.entry, planetOpts.strengthMax);
+      label.style.fontSize = `${F}px`;
+      textEl.appendChild(label);
+
+      chip.parts.forEach((part, i) => {
+        const el = document.createElementNS(ns, "tspan");
+        if (part.colorFromPlanet) {
+          applyPlanetChartColor(el, chip.entry);
+          el.classList.add("kundali-chart-planet-exponent", "kundali-chart-planet-degree");
+          el.style.fontSize = `${CHART_FONT.degree * scale}px`;
+        } else {
+          el.setAttribute("class", part.className);
+          el.style.fontSize = `${CHART_FONT.power * scale}px`;
+        }
+        if (i === 0) el.setAttribute("dy", String(-CHART_EXPONENT_RAISE * F));
+        el.textContent = part.text;
+        textEl.appendChild(el);
+      });
+      g.appendChild(textEl);
+      x += chip.width * scale + p.row.gapX;
+    }
+  }
 }
 
 function renderKundaliChart(chartData, chartHost = "kundali-chart", options = {}) {
@@ -4631,7 +4831,7 @@ function renderKundaliChart(chartData, chartHost = "kundali-chart", options = {}
     strengthMax,
     showHouseMarks,
     manuscriptFit,
-    exponentDy: manuscriptFit ? "-1.61" : undefined
+    family: chartFontFamily(host)
   };
 
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -4685,191 +4885,8 @@ function renderKundaliChart(chartData, chartHost = "kundali-chart", options = {}
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
     g.setAttribute("class", "kundali-chart-house");
     if (cell.is_lagna_house) g.classList.add("kundali-chart-house--lagna");
-
-    let cx = cell.cx ?? 50;
-    let cy = cell.cy ?? 50;
-    const housePlanets = cell.planets || [];
-    const rowCount = Math.ceil(housePlanets.length / 2);
-    const rashiNum = rashiNumberFromCell(cell);
-    const densePlanets = showHouseMarks ? housePlanets.length > 2 : rowCount > 2;
-
-    // Draw aspect eye first (behind), then sitting planets on top.
-    appendHouseAspectEyes(g, cell, planetOpts);
-    if (manuscriptFit) {
-      const nudged = nudgeManuscriptHouseLabel(cell.house, cx, cy);
-      cx = nudged.x;
-      cy = nudged.y;
-    }
-
-    /** Houses 1, 2, 12 (top row): sign number up, planets below. */
-    if (cell.house === 1 || cell.house === 2 || cell.house === 12) {
-      if (rashiNum != null) {
-        const signUp = cell.house === 1 ? 4 : 5;
-        appendChartRashiNumber(g, cx, cy - signUp, rashiNum, cell);
-      }
-      if (housePlanets.length) {
-        const planetsDown = cell.house === 1 ? 2.5 : 2;
-        const plEl = createPlanetTextEl(cx, cy + planetsDown, "middle", densePlanets);
-        appendColoredPlanetsToText(plEl, housePlanets, cx, { rowMode: true, ...planetOpts });
-        g.appendChild(plEl);
-      }
-    } else if (cell.house === 6 || cell.house === 8) {
-      /** Houses 6 & 8: sign up, planets down; 6 left, 8 right.
-          On the wide printed chart a two-digit sign (10, 11, 12) was
-          sitting on the diagonal into house 7. Keep planets in the wide
-          part of the triangle and shift the sign toward the outer side. */
-      const planetX = manuscriptFit
-        ? (cell.house === 6 ? 26 : 74)
-        : (cell.house === 6 ? cx - 3 : cx + 3);
-      const signX = manuscriptFit
-        ? (cell.house === 6 ? 22 : 78)
-        : planetX;
-      const signY = manuscriptFit ? 87 : cy - 1;
-      const planetY = manuscriptFit ? 93 : cy + 5;
-      if (rashiNum != null) {
-        appendChartRashiNumber(g, signX, signY, rashiNum, cell);
-      }
-      if (housePlanets.length) {
-        const plEl = createPlanetTextEl(planetX, planetY, "middle", densePlanets);
-        appendColoredPlanetsToText(plEl, housePlanets, planetX, { rowMode: true, ...planetOpts });
-        g.appendChild(plEl);
-      }
-    } else if (cell.house === 3 || cell.house === 11) {
-      /** Houses 3 & 11 (upper sides): sign high, planets below. */
-      if (rashiNum != null) {
-        appendChartRashiNumber(g, cx, cy - 8, rashiNum, cell);
-      }
-      if (housePlanets.length) {
-        const plEl = createPlanetTextEl(cx, cy + 0.5, "middle", densePlanets);
-        appendColoredPlanetsToText(plEl, housePlanets, cx, { rowMode: true, ...planetOpts });
-        g.appendChild(plEl);
-      }
-    } else if (cell.house === 7) {
-      /** House 7 (bottom center): planets above, sign number below. */
-      if (housePlanets.length) {
-        const plEl = createPlanetTextEl(cx, cy - 3.5, "middle", densePlanets);
-        appendColoredPlanetsToText(plEl, housePlanets, cx, {
-          rowMode: true,
-          ...planetOpts,
-          rowDy: showHouseMarks ? "-1.2em" : "-1.05em"
-        });
-        g.appendChild(plEl);
-      }
-      if (rashiNum != null) {
-        appendChartRashiNumber(g, cx, cy + 3, rashiNum, cell);
-      }
-    } else if (cell.house === 4) {
-      /** House 4 (middle left): a little above the diamond midline so labels stay inside the taper. */
-      const labelX = cx + 1;
-      if (showHouseMarks) {
-        const planetY = housePlanets.length > 1 ? cy - 3.4 : cy - 1.2;
-        const signY = planetY - 4.4;
-        if (rashiNum != null) {
-          appendChartRashiNumber(g, labelX, signY, rashiNum, cell);
-        }
-        if (housePlanets.length) {
-          const plEl = createPlanetTextEl(labelX, planetY, "middle", densePlanets);
-          appendColoredPlanetsToText(plEl, housePlanets, labelX, {
-            rowMode: true,
-            perRow: 1,
-            ...planetOpts
-          });
-          g.appendChild(plEl);
-        }
-      } else {
-        const lineEl = createChartLineTextEl(labelX, cy - 2, "start");
-        let hasLine = false;
-        if (rashiNum != null) {
-          const signTspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
-          signTspan.setAttribute("x", String(labelX));
-          signTspan.setAttribute("dy", "0");
-          signTspan.setAttribute("class", "kundali-chart-label kundali-chart-label-rashi");
-          signTspan.textContent = String(rashiNum);
-          applyChartHouseLordColor(signTspan, cell);
-          lineEl.appendChild(signTspan);
-          hasLine = true;
-        }
-        if (housePlanets.length) {
-          appendColoredPlanetsToText(lineEl, housePlanets, rashiNum != null ? null : labelX, {
-            firstDy: "0",
-            gap: " ",
-            leadGap: rashiNum != null,
-            ...planetOpts
-          });
-          hasLine = true;
-        }
-        if (hasLine) g.appendChild(lineEl);
-      }
-    } else if (cell.house === 10) {
-      /** House 10 (middle right): a little above the diamond midline; pull left so LTR degrees stay inside. */
-      const labelX = showHouseMarks ? cx - 6 : cx + 3;
-      if (showHouseMarks) {
-        const planetY = housePlanets.length > 1 ? cy - 3.4 : cy - 1.2;
-        const signY = planetY - 4.4;
-        if (rashiNum != null) {
-          appendChartRashiNumber(g, labelX, signY, rashiNum, cell);
-        }
-        if (housePlanets.length) {
-          const plEl = createPlanetTextEl(labelX, planetY, "middle", densePlanets);
-          appendColoredPlanetsToText(plEl, housePlanets, labelX, {
-            rowMode: true,
-            perRow: 1,
-            ...planetOpts
-          });
-          g.appendChild(plEl);
-        }
-      } else {
-        const lineEl = createChartLineTextEl(labelX, cy - 2, "end");
-        let hasLine = false;
-        if (housePlanets.length) {
-          appendColoredPlanetsToText(lineEl, housePlanets, null, { firstDy: "0", gap: " ", ...planetOpts });
-          hasLine = true;
-        }
-        if (rashiNum != null) {
-          const signTspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
-          if (!housePlanets.length) {
-            signTspan.setAttribute("x", String(labelX));
-            signTspan.setAttribute("dy", "0");
-          }
-          signTspan.setAttribute("class", "kundali-chart-label kundali-chart-label-rashi");
-          signTspan.textContent = (housePlanets.length ? " " : "") + String(rashiNum);
-          applyChartHouseLordColor(signTspan, cell);
-          lineEl.appendChild(signTspan);
-          hasLine = true;
-        }
-        if (hasLine) g.appendChild(lineEl);
-      }
-    } else {
-      const signYOffset = rowCount > 1 ? -4 : -2.5;
-      const planetsStartY = rowCount > 1 ? cy + 1.5 : cy + 3;
-
-      if (rashiNum != null) {
-        appendChartRashiNumber(g, cx, cy + signYOffset, rashiNum, cell);
-      }
-
-      if (housePlanets.length) {
-        const plEl = createPlanetTextEl(cx, planetsStartY, "middle", densePlanets);
-        appendColoredPlanetsToText(plEl, housePlanets, cx, { rowMode: true, ...planetOpts });
-        g.appendChild(plEl);
-      }
-    }
-
+    appendFittedHouseLabels(g, cell, planetOpts);
     labelsGroup.appendChild(g);
-  }
-
-  /* Un-stretch glyphs in the wide printed chart. An SVG transform stays on
-     each label's own anchor. A CSS scale does not on Android, and it
-     slides the planets off their houses. */
-  if (manuscriptFit) {
-    labelsGroup.querySelectorAll("text").forEach((el) => {
-      const x = Number(el.getAttribute("x"));
-      const y = Number(el.getAttribute("y"));
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-      el.setAttribute(
-        "transform",
-        `translate(${x} ${y}) scale(0.58 1.29) translate(${-x} ${-y})`
-      );
-    });
   }
 
   svg.appendChild(labelsGroup);
@@ -5270,7 +5287,9 @@ function renderKundaliResponseIntoPage(kundaliPayload, targets = {}) {
   const planetTilesEl = viewTargets.planetStatusTiles
     ? document.getElementById(viewTargets.planetStatusTiles)
     : document.getElementById("planet-status-tiles");
-  renderHousePlanetsTiles(houseTilesEl, planetsRows, {
+  const lifeAreas = houseTilesEl?.dataset.lifeAreas ? window.SaptarishiLifeAreas : null;
+  if (lifeAreas) lifeAreas.render(kundaliPayload);
+  else renderHousePlanetsTiles(houseTilesEl, planetsRows, {
     descriptions: kundaliPayload.house_grid_descriptions,
     houseOrder: kundaliPayload.house_tile_order,
     divisionalCharts: kundaliPayload.divisional_charts,
@@ -5295,6 +5314,7 @@ function renderKundaliResponseIntoPage(kundaliPayload, targets = {}) {
     }
     renderKundaliYogasFromPayload(kundaliPayload);
     renderKundaliDoshasFromPayload(kundaliPayload);
+    if (lifeAreas) lifeAreas.syncTabs(kundaliPayload);
     if (resultsEl) resultsEl.hidden = false;
     showStatusMessage("");
   }
@@ -5930,30 +5950,42 @@ function computeCurrentDashaSnapshot(payload, asOfDate = new Date()) {
   return { current, next, asOfDate, nextChangeDate, daysUntilNext };
 }
 
-function dashaPlanetTableRow(payload, planetKey) {
-  const key = normalizeText(planetKey);
-  if (!key) return null;
-  return (
-    (payload?.planets_table || []).find((row) => normalizeText(row?.planet) === key) ||
-    null
-  );
-}
+const DASHA_AGE_LINE_MAX = 120;
+const DASHA_DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Same tint kind as Mahadasha on Age (``cell_styles.dasha_age``).
- * Untinted / black → cream (no green/red).
- */
-function dashaPlanetColorKind(payload, planetKey) {
-  const row = dashaPlanetTableRow(payload, planetKey);
-  if (!row) return "";
-  const kind = String(
-    row.cell_styles?.dasha_age || row.cell_styles?.strength || ""
-  )
-    .trim()
-    .toLowerCase();
-  if (!kind || kind === "neutral" || kind === "black") return "";
-  return kind;
-}
+/** The five levels, outermost first, as the rings and rows show them. */
+const DASHA_LEVELS = [
+  { label: "Mahadasha", role: "dasha.role.0", ring: "#f5d98f" },
+  { label: "Antardasha", role: "dasha.role.1", ring: "#e0a85a" },
+  { label: "Pratyantardasha", role: "dasha.role.2", ring: "#d98a4a" },
+  { label: "Sookshmadasha", role: "dasha.role.3", ring: "#7fc98a" },
+  { label: "Prana", role: "dasha.role.4", ring: "#b9dcb9" }
+];
+
+/** What each planet's dasha is about: the first significations in the planet database. */
+const DASHA_PLANET_THEME = {
+  sun: ["soul, father, vitality and authority", "आत्मा, पिता, ऊर्जा और अधिकार"],
+  moon: ["mind, mother, emotions and home", "मन, माता, भावनाएँ और घर"],
+  mars: ["courage, energy, siblings and land", "साहस, ऊर्जा, भाई-बहन और भूमि"],
+  mercury: ["intelligence, speech, communication and business", "बुद्धि, वाणी, संवाद और व्यापार"],
+  jupiter: ["wisdom, children, wealth and dharma", "ज्ञान, संतान, धन और धर्म"],
+  venus: ["love, marriage, beauty and pleasure", "प्रेम, विवाह, सौंदर्य और सुख"],
+  saturn: ["karma, discipline, longevity and career", "कर्म, अनुशासन, आयु और करियर"],
+  rahu: ["desire, ambition, foreign lands and technology", "इच्छा, महत्वाकांक्षा, विदेश और तकनीक"],
+  ketu: ["detachment, spirituality, research and intuition", "वैराग्य, आध्यात्म, शोध और अंतर्ज्ञान"]
+};
+
+const DASHA_PLANET_SHORT = {
+  sun: ["Su", "सू"],
+  moon: ["Mo", "चं"],
+  mars: ["Ma", "मं"],
+  mercury: ["Me", "बु"],
+  jupiter: ["Ju", "गु"],
+  venus: ["Ve", "शु"],
+  saturn: ["Sa", "श"],
+  rahu: ["Ra", "रा"],
+  ketu: ["Ke", "के"]
+};
 
 function dashaTreeLevels() {
   return [
@@ -5963,21 +5995,6 @@ function dashaTreeLevels() {
     { label: "Sookshmadasha", formatRange: formatDashaSookshmaRange },
     { label: "Prana", formatRange: formatDashaDayTimeRange }
   ];
-}
-
-const DASHA_AGE_LINE_MAX = 120;
-const DASHA_MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-function dashaChildPeriods(levelIndex, parentPeriod, ctx) {
-  if (levelIndex <= 0) return listMahadashaPeriods(ctx.planets);
-  if (!parentPeriod) return [];
-  return listSubPeriods({
-    startLord: parentPeriod.planet,
-    parentFromYears: parentPeriod.fromYears,
-    parentDurationYears: parentPeriod.toYears - parentPeriod.fromYears,
-    durations: ctx.durations,
-    sequence: ctx.sequence
-  });
 }
 
 function dashaPathAtAge(ageYears, planets) {
@@ -5996,327 +6013,6 @@ function dashaPathAtAge(ageYears, planets) {
 
 function clampDashaAge(ageYears) {
   return Math.min(DASHA_AGE_LINE_MAX, Math.max(0, Number(ageYears) || 0));
-}
-
-function dashaAgeLifePercent(ageYears) {
-  return `${Math.min(100, Math.max(0, (clampDashaAge(ageYears) / DASHA_AGE_LINE_MAX) * 100))}%`;
-}
-
-function dashaYearMonthFromAge(ageYears) {
-  const clamped = clampDashaAge(ageYears);
-  let year = Math.floor(clamped + 1e-9);
-  let month = Math.round((clamped - year) * 12);
-  if (month >= 12) {
-    year += 1;
-    month = 0;
-  }
-  if (year > DASHA_AGE_LINE_MAX) {
-    year = DASHA_AGE_LINE_MAX;
-    month = 0;
-  }
-  return { year, month };
-}
-
-function dashaAgeFromYearMonth(year, month) {
-  return clampDashaAge(year + month / 12);
-}
-
-function calendarYearFromBirthAge(birthDate, ageYears) {
-  const date = dateFromBirthAgeYears(birthDate, ageYears);
-  if (!date || Number.isNaN(date.getTime())) return null;
-  return date.getFullYear();
-}
-
-function mahadashaContainingAge(mahadashas, ageYears) {
-  const age = clampDashaAge(ageYears);
-  return mahadashas.find((period) => age >= period.fromYears && age < period.toYears) || null;
-}
-
-function createDashaAgeLine(mahadashas, payload, liveAge, onPickAge) {
-  let selectedAge = clampDashaAge(liveAge);
-  const liveParts = dashaYearMonthFromAge(liveAge);
-  const birthDate = parseBirthDateFromKundaliPayload(payload);
-
-  const wrap = document.createElement("div");
-  wrap.className = "dasha-age";
-
-  const line = document.createElement("div");
-  line.className = "dasha-age__line";
-  const yearLabel = document.createElement("span");
-  yearLabel.className = "dasha-age__row-label";
-  bindUiText(yearLabel, "dasha.planet");
-  const track = document.createElement("div");
-  track.className = "dasha-age__track";
-  track.setAttribute("role", "slider");
-  const birthYear = calendarYearFromBirthAge(birthDate, 0);
-  const endYear = calendarYearFromBirthAge(birthDate, DASHA_AGE_LINE_MAX);
-  track.setAttribute(
-    "aria-label",
-    birthYear && endYear
-      ? uiTextFmt("dasha.line", { from: birthYear, to: endYear })
-      : uiText("dasha.lineAge")
-  );
-  track.setAttribute("aria-valuemin", "0");
-  track.setAttribute("aria-valuemax", String(DASHA_AGE_LINE_MAX));
-  track.tabIndex = 0;
-
-  const fill = document.createElement("div");
-  fill.className = "dasha-age__fill";
-  const lastIndex = mahadashas.length - 1;
-  mahadashas.forEach((period, index) => {
-    const left = Math.max(0, (period.fromYears / DASHA_AGE_LINE_MAX) * 100);
-    const rawWidth = ((period.toYears - period.fromYears) / DASHA_AGE_LINE_MAX) * 100;
-    const width = index === lastIndex ? Math.max(0, 100 - left) : rawWidth;
-    if (width <= 0) return;
-    const kind = dashaPlanetColorKind(payload, period.planet);
-    const seg = document.createElement("span");
-    seg.className = kind ? `dasha-age__seg dasha-age__seg--${kind}` : "dasha-age__seg";
-    if (index === lastIndex) seg.classList.add("dasha-age__seg--last");
-    seg.style.left = `${left}%`;
-    if (index === lastIndex) {
-      seg.style.right = "0";
-      seg.style.width = "auto";
-    } else {
-      seg.style.width = `${Math.min(100 - left, width)}%`;
-    }
-    seg.title = chartText(`${toTitleCaseWords(period.planet)} mahadasha`);
-    applyPlanetStatusCellColorIntensity(seg);
-    const label = document.createElement("em");
-    label.textContent = chartText(toTitleCaseWords(period.planet));
-    seg.appendChild(label);
-    fill.appendChild(seg);
-  });
-  track.appendChild(fill);
-
-  const needle = document.createElement("span");
-  needle.className = "dasha-age__needle";
-  needle.setAttribute("aria-hidden", "true");
-  const you = document.createElement("span");
-  you.className = "dasha-age__you";
-  you.style.left = dashaAgeLifePercent(liveAge);
-  bindUiText(you, "dasha.yourAge", "title");
-  track.append(needle, you);
-  line.append(yearLabel, track);
-  wrap.appendChild(line);
-
-  const calYearsRow = document.createElement("div");
-  calYearsRow.className = "dasha-age__years-row";
-  const calYearLabel = document.createElement("span");
-  calYearLabel.className = "dasha-age__years-label";
-  bindUiText(calYearLabel, "dasha.year");
-  const calYears = document.createElement("div");
-  calYears.className = "dasha-age__years";
-  calYearsRow.append(calYearLabel, calYears);
-  wrap.appendChild(calYearsRow);
-
-  const calYearButtons = [];
-  for (let year = 0; year <= DASHA_AGE_LINE_MAX; year += 1) {
-    const period = mahadashaContainingAge(mahadashas, year + 0.05);
-    const kind = period ? dashaPlanetColorKind(payload, period.planet) : "";
-    const calYear = calendarYearFromBirthAge(birthDate, year);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = kind ? `dasha-year dasha-year--cal dasha-year--${kind}` : "dasha-year dasha-year--cal";
-    btn.textContent = calYear == null ? String(year) : String(calYear);
-    btn.dataset.year = String(year);
-    btn.title = calYear == null ? `Age ${year}` : `${calYear} · age ${year}`;
-    if (kind) applyPlanetStatusCellColorIntensity(btn);
-    if (year === liveParts.year) btn.classList.add("is-live");
-    btn.addEventListener("click", () => {
-      const { month } = dashaYearMonthFromAge(selectedAge);
-      pick(dashaAgeFromYearMonth(year, month));
-    });
-    calYears.appendChild(btn);
-    calYearButtons.push(btn);
-  }
-
-  const yearsRow = document.createElement("div");
-  yearsRow.className = "dasha-age__years-row";
-  const ageLabel = document.createElement("span");
-  ageLabel.className = "dasha-age__years-label";
-  bindUiText(ageLabel, "dasha.age");
-  const years = document.createElement("div");
-  years.className = "dasha-age__years";
-  yearsRow.append(ageLabel, years);
-  wrap.appendChild(yearsRow);
-
-  const yearButtons = [];
-  for (let year = 0; year <= DASHA_AGE_LINE_MAX; year += 1) {
-    const period = mahadashaContainingAge(mahadashas, year + 0.05);
-    const kind = period ? dashaPlanetColorKind(payload, period.planet) : "";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = kind ? `dasha-year dasha-year--${kind}` : "dasha-year";
-    btn.textContent = String(year);
-    btn.dataset.year = String(year);
-    if (kind) applyPlanetStatusCellColorIntensity(btn);
-    if (year === liveParts.year) btn.classList.add("is-live");
-    btn.addEventListener("click", () => {
-      const { month } = dashaYearMonthFromAge(selectedAge);
-      pick(dashaAgeFromYearMonth(year, month));
-    });
-    years.appendChild(btn);
-    yearButtons.push(btn);
-  }
-
-  const months = document.createElement("div");
-  months.className = "dasha-age__months";
-  const monthsLabel = document.createElement("span");
-  monthsLabel.className = "dasha-age__row-label";
-  bindUiText(monthsLabel, "dasha.months");
-  months.appendChild(monthsLabel);
-  const monthButtons = DASHA_MONTH_LABELS.map((_, monthIndex) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "dasha-month";
-    bindUiText(btn, `month.dasha.${monthIndex}`);
-    btn.addEventListener("click", () => {
-      const asOf = dateFromBirthAgeYears(birthDate, selectedAge);
-      const calYear = asOf && !Number.isNaN(asOf.getTime()) ? asOf.getFullYear() : new Date().getFullYear();
-      const day = asOf && !Number.isNaN(asOf.getTime()) ? asOf.getDate() : 1;
-      const last = new Date(calYear, monthIndex + 1, 0).getDate();
-      const atDate = new Date(calYear, monthIndex, Math.min(day, last));
-      if (birthDate && !Number.isNaN(birthDate.getTime())) {
-        atDate.setHours(
-          birthDate.getHours(),
-          birthDate.getMinutes(),
-          birthDate.getSeconds(),
-          birthDate.getMilliseconds()
-        );
-      }
-      pick(clampDashaAge(ageYearsBetween(birthDate, atDate) || 0));
-    });
-    months.appendChild(btn);
-    return btn;
-  });
-  const nowBtn = document.createElement("button");
-  nowBtn.type = "button";
-  nowBtn.className = "dasha-age__tool";
-  bindUiText(nowBtn, "dasha.now");
-  bindUiText(nowBtn, "dasha.jumpNow", "title");
-  months.appendChild(nowBtn);
-  wrap.appendChild(months);
-
-  const days = document.createElement("div");
-  days.className = "dasha-age__days";
-  const dateLabel = document.createElement("span");
-  dateLabel.className = "dasha-age__row-label";
-  bindUiText(dateLabel, "dasha.date");
-  days.appendChild(dateLabel);
-  const dayButtons = [];
-  for (let day = 1; day <= 31; day += 1) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "dasha-day";
-    btn.textContent = String(day);
-    btn.addEventListener("click", () => {
-      const asOf = dateFromBirthAgeYears(birthDate, selectedAge);
-      const calYear = asOf && !Number.isNaN(asOf.getTime()) ? asOf.getFullYear() : new Date().getFullYear();
-      const calMonth = asOf && !Number.isNaN(asOf.getTime()) ? asOf.getMonth() : 0;
-      const last = new Date(calYear, calMonth + 1, 0).getDate();
-      if (day > last) return;
-      const atDate = new Date(calYear, calMonth, day);
-      if (birthDate && !Number.isNaN(birthDate.getTime())) {
-        atDate.setHours(
-          birthDate.getHours(),
-          birthDate.getMinutes(),
-          birthDate.getSeconds(),
-          birthDate.getMilliseconds()
-        );
-      }
-      pick(clampDashaAge(ageYearsBetween(birthDate, atDate) || 0));
-    });
-    days.appendChild(btn);
-    dayButtons.push(btn);
-  }
-  wrap.appendChild(days);
-
-  function syncUi() {
-    const { year } = dashaYearMonthFromAge(selectedAge);
-    needle.style.left = dashaAgeLifePercent(selectedAge);
-    track.setAttribute("aria-valuenow", String(year));
-    nowBtn.disabled = Math.abs(selectedAge - liveAge) < 1 / 24;
-    yearButtons.forEach((btn, index) => {
-      btn.classList.toggle("is-on", index === year);
-    });
-    calYearButtons.forEach((btn, index) => {
-      btn.classList.toggle("is-on", index === year);
-    });
-    const asOf = dateFromBirthAgeYears(birthDate, selectedAge);
-    const calMonth = asOf && !Number.isNaN(asOf.getTime()) ? asOf.getMonth() : 0;
-    const calDay = asOf && !Number.isNaN(asOf.getTime()) ? asOf.getDate() : 1;
-    const calYear = asOf && !Number.isNaN(asOf.getTime()) ? asOf.getFullYear() : new Date().getFullYear();
-    const lastDay = new Date(calYear, calMonth + 1, 0).getDate();
-    monthButtons.forEach((btn, index) => {
-      btn.classList.toggle("is-on", index === calMonth);
-    });
-    dayButtons.forEach((btn, index) => {
-      const day = index + 1;
-      btn.hidden = day > lastDay;
-      btn.disabled = day > lastDay;
-      btn.classList.toggle("is-on", day === calDay && day <= lastDay);
-    });
-    pendingYearCenter = true;
-    centerSelectedYear();
-  }
-
-  let pendingYearCenter = true;
-  function centerSelectedYear() {
-    const { year } = dashaYearMonthFromAge(selectedAge);
-    const activeYear = yearButtons[year];
-    if (activeYear && years.clientWidth) {
-      pendingYearCenter = false;
-      const left = activeYear.offsetLeft - years.clientWidth / 2 + activeYear.offsetWidth / 2;
-      years.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
-    }
-    const activeCal = calYearButtons[year];
-    if (activeCal && calYears.clientWidth) {
-      const left = activeCal.offsetLeft - calYears.clientWidth / 2 + activeCal.offsetWidth / 2;
-      calYears.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
-    }
-  }
-
-  if (typeof ResizeObserver === "function") {
-    const recenter = () => {
-      if (pendingYearCenter) centerSelectedYear();
-    };
-    new ResizeObserver(recenter).observe(years);
-    new ResizeObserver(recenter).observe(calYears);
-  }
-
-  function pick(ageYears) {
-    selectedAge = clampDashaAge(ageYears);
-    syncUi();
-    onPickAge(selectedAge);
-  }
-
-  function setNeedle(ageYears) {
-    selectedAge = clampDashaAge(ageYears);
-    syncUi();
-  }
-
-  track.addEventListener("click", (event) => {
-    const rect = track.getBoundingClientRect();
-    if (!(rect.width > 0)) return;
-    const x = (event.clientX - rect.left) / rect.width;
-    pick(clampDashaAge(x * DASHA_AGE_LINE_MAX));
-  });
-  track.addEventListener("keydown", (event) => {
-    const { year, month } = dashaYearMonthFromAge(selectedAge);
-    let nextYearValue = year;
-    if (event.key === "ArrowRight" || event.key === "ArrowUp") nextYearValue = year + 1;
-    else if (event.key === "ArrowLeft" || event.key === "ArrowDown") nextYearValue = year - 1;
-    else if (event.key === "Home") nextYearValue = 0;
-    else if (event.key === "End") nextYearValue = DASHA_AGE_LINE_MAX;
-    else return;
-    event.preventDefault();
-    pick(dashaAgeFromYearMonth(nextYearValue, month));
-  });
-
-  nowBtn.addEventListener("click", () => pick(liveAge));
-
-  syncUi();
-  return { wrap, pick, setNeedle };
 }
 
 function planetTableRowByName(rows, planetName) {
@@ -6349,253 +6045,612 @@ function housesGovernedByPlanet(planetsTable, planetName) {
   return houseNum >= 1 && houseNum <= 12 ? [houseNum] : [];
 }
 
-function renderDashaLordHouseTiles(container, planetName, payload) {
-  if (!container) return;
-  container.replaceChildren();
-  const planetsTable = payload?.planets_table || [];
-  const houseNums = housesGovernedByPlanet(planetsTable, planetName);
-  if (!houseNums.length) return;
-
-  const byHouse = groupPlanetsTableRowsByHouse(planetsTable);
-
-  houseNums.forEach((houseNum) => {
-    const houseRows = byHouse[houseNum] || [];
-    const sampleRow = houseRows[0];
-    if (!sampleRow) return;
-    const { number: num, for: forRaw } = houseFromTableRow(sampleRow);
-    const forText = formatHouseForList(forRaw);
-    const houseLabel = num != null && num !== "" ? String(num) : String(houseNum);
-
-    const representativeRow = pickHouseTileRepresentativeRow(houseRows);
-    const tileStrength = formatHouseTileStrengthPercent(houseRows, planetsTable);
-    const tile = document.createElement("div");
-    tile.className = "house-planets-tile-btn";
-    tile.title = [houseLabel, forText, tileStrength].filter(Boolean).join(" · ");
-    applyHousePlanetsTileStyle(tile, representativeRow, planetsTable);
-    tile.classList.add("dasha-path__house-tile");
-    tile.style.removeProperty("--planet-strength");
-
-    const numEl = document.createElement("span");
-    numEl.className = "house-planets-tile-btn__num";
-    numEl.textContent = houseLabel;
-    tile.appendChild(numEl);
-
-    if (forText) {
-      const forEl = document.createElement("span");
-      forEl.className = "house-planets-tile-btn__for";
-      forEl.textContent = forText;
-      tile.appendChild(forEl);
-    }
-
-    if (tileStrength && tileStrength !== "—") {
-      const pctEl = document.createElement("span");
-      pctEl.className = "house-planets-tile-btn__pct";
-      pctEl.textContent = tileStrength;
-      tile.appendChild(pctEl);
-    }
-
-    container.appendChild(tile);
-  });
+function dashaPlanetName(planetKey) {
+  const key = normalizeText(planetKey);
+  return (summaryLangHi() && panelPlanetHi(key)) || toTitleCaseWords(key) || "—";
 }
 
-function positionDashaHouseTiles(row, housesHost) {
-  const stack = row?.closest?.(".dasha-life__stack");
-  if (!stack || !housesHost || housesHost.hidden) return;
-  if (housesHost.parentElement !== stack) stack.appendChild(housesHost);
-  const outer = stack.querySelector(":scope > .dasha-path") || stack;
-  const stackRect = stack.getBoundingClientRect();
-  const outerRect = outer.getBoundingClientRect();
-  const rowRect = row.getBoundingClientRect();
-  if (!(outerRect.width > 0) || !(rowRect.width > 0)) return;
-  housesHost.style.position = "absolute";
-  housesHost.style.left = `${Math.round(outerRect.right - stackRect.left + 16)}px`;
-  housesHost.style.top = `${Math.round(rowRect.top - stackRect.top)}px`;
-  housesHost.style.marginLeft = "0";
-  housesHost.style.transform = "none";
-  housesHost.style.zIndex = "8";
+function dashaPlanetShort(planetKey) {
+  const short = DASHA_PLANET_SHORT[normalizeText(planetKey)];
+  if (!short) return dashaPlanetName(planetKey).slice(0, 2);
+  return summaryLangHi() ? short[1] : short[0];
 }
 
-function closeOtherDashaPathTiles(keepRow) {
-  const root = keepRow?.closest?.(".dasha-life") || keepRow?.closest?.(".dasha-life__stack");
-  if (!root) return;
-  const keepKey = keepRow?.dataset?.dashaPath || "";
-  root.querySelectorAll(".dasha-path").forEach((other) => {
-    if (other === keepRow) return;
-    other.classList.remove("is-expanded");
-    const sibs = other.querySelector(":scope > .dasha-path__main > .dasha-path__sibs");
-    const otherBtn = other.querySelector(":scope > .dasha-path__main > .dasha-path__btn");
-    if (sibs) sibs.hidden = true;
-    if (otherBtn) otherBtn.setAttribute("aria-expanded", "false");
-  });
-  root.querySelectorAll(".dasha-path__houses").forEach((houses) => {
-    if (keepKey && houses.dataset.dashaHousesFor === keepKey) return;
-    houses.hidden = true;
-  });
+function dashaPlanetTheme(planetKey) {
+  const theme = DASHA_PLANET_THEME[normalizeText(planetKey)];
+  if (!theme) return "";
+  return summaryLangHi() ? theme[1] : theme[0];
 }
 
-function createDashaPathRow(levelIndex, period, payload, ctx) {
-  const levels = dashaTreeLevels();
-  const level = levels[levelIndex];
-  const kind = dashaPlanetColorKind(payload, period.planet);
-  const name = toTitleCaseWords(period.planet);
-  const fromDate = dateFromBirthAgeYears(ctx.birthDate, period.fromYears);
-  const toDate = dateFromBirthAgeYears(ctx.birthDate, period.toYears);
-  const range = level.formatRange(fromDate, toDate);
-  const hasChildren = levelIndex < levels.length - 1;
+function dashaLocale() {
+  return summaryLangHi() ? "hi-IN" : "en-IN";
+}
 
-  const row = document.createElement("div");
-  row.className = "dasha-path";
-  row.dataset.dashaPath = `${levelIndex}-${period.planet}-${period.fromYears}`;
-  if (kind) row.classList.add(`dasha-path--${kind}`);
-  applyPlanetStatusCellColorIntensity(row);
-
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "dasha-path__btn";
-  btn.setAttribute("aria-expanded", "false");
-
-  const levelEl = document.createElement("span");
-  levelEl.className = "dasha-path__level";
-  levelEl.textContent = dashaLevelText(level.label);
-
-  const planetEl = document.createElement("strong");
-  planetEl.className = "dasha-path__planet";
-  planetEl.textContent = futureTimingPlanetHi(period.planet) || name || "—";
-
-  btn.append(levelEl, planetEl);
-  if (range) {
-    const rangeEl = document.createElement("span");
-    rangeEl.className = "dasha-path__range";
-    rangeEl.textContent = range;
-    btn.appendChild(rangeEl);
+function dashaMonthLong(date) {
+  try {
+    return new Intl.DateTimeFormat(dashaLocale(), { month: "long" }).format(date);
+  } catch {
+    return dashaMonthLabel(date.getMonth());
   }
-
-  const housesHost = document.createElement("div");
-  housesHost.className = "dasha-path__houses";
-  housesHost.dataset.dashaHousesFor = row.dataset.dashaPath;
-  housesHost.hidden = true;
-
-  const main = document.createElement("div");
-  main.className = "dasha-path__main";
-  main.appendChild(btn);
-
-  let sibs = null;
-  if (hasChildren) {
-    sibs = document.createElement("div");
-    sibs.className = "dasha-path__sibs";
-    sibs.hidden = true;
-    main.appendChild(sibs);
-  }
-  const nest = document.createElement("div");
-  nest.className = "dasha-path__nest";
-  main.appendChild(nest);
-  row.append(housesHost, main);
-
-  let housesFilled = false;
-  let sibsFilled = false;
-
-  btn.addEventListener("click", () => {
-    const open = housesHost.hidden;
-    if (open) closeOtherDashaPathTiles(row);
-    housesHost.hidden = !open;
-    if (sibs) sibs.hidden = !open;
-    row.classList.toggle("is-expanded", open);
-    btn.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open && !housesFilled) {
-      renderDashaLordHouseTiles(housesHost, period.planet, payload);
-      housesFilled = true;
-    }
-    if (open && hasChildren && sibs && !sibsFilled) {
-      dashaChildPeriods(levelIndex + 1, period, ctx).forEach((child) => {
-        const sibKind = dashaPlanetColorKind(payload, child.planet);
-        const sib = document.createElement("button");
-        sib.type = "button";
-        sib.className = sibKind ? `dasha-sib dasha-sib--${sibKind}` : "dasha-sib";
-        applyPlanetStatusCellColorIntensity(sib);
-        const childLevel = levels[levelIndex + 1];
-        const childFrom = dateFromBirthAgeYears(ctx.birthDate, child.fromYears);
-        const childTo = dateFromBirthAgeYears(ctx.birthDate, child.toYears);
-        const childRange = childLevel ? childLevel.formatRange(childFrom, childTo) : "";
-        sib.textContent = childRange
-          ? `${toTitleCaseWords(child.planet)} · ${childRange}`
-          : toTitleCaseWords(child.planet);
-        const active = dashaPeriodIsCurrent(child, ctx.selectedAge);
-        if (active) sib.classList.add("is-on");
-        sib.addEventListener("click", (event) => {
-          event.stopPropagation();
-          ctx.onPickAge(child.fromYears + 1e-4);
-        });
-        sibs.appendChild(sib);
-      });
-      sibsFilled = true;
-    }
-    if (open) {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => positionDashaHouseTiles(row, housesHost));
-      });
-    }
-  });
-  return row;
 }
 
-function renderDashaAgeStack(host, ageYears, payload, ctx) {
-  host.replaceChildren();
-  ctx.selectedAge = ageYears;
+function dashaWeekdayShort(date) {
+  try {
+    return new Intl.DateTimeFormat(dashaLocale(), { weekday: "short" }).format(date);
+  } catch {
+    return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][date.getDay()];
+  }
+}
+
+function sameCalendarDay(a, b) {
+  return (
+    a && b &&
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+function isoDateOnly(date) {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+/** "3 years left", "26 days left", "9 hours left" from now (or the picked date) to the end. */
+function formatDashaTimeLeft(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return "";
+  const pick = (one, many, n) => uiTextFmt(n === 1 ? one : many, { n });
+  const days = ms / DASHA_DAY_MS;
+  if (days >= 730) return pick("dasha.left.year", "dasha.left.years", Math.floor(days / 365.25));
+  if (days >= 60) return pick("dasha.left.month", "dasha.left.months", Math.floor(days / 30.44));
+  if (days >= 2) return pick("dasha.left.day", "dasha.left.days", Math.floor(days));
+  const hours = ms / 3600000;
+  if (hours >= 1) return pick("dasha.left.hour", "dasha.left.hours", Math.floor(hours));
+  return pick("dasha.left.minute", "dasha.left.minutes", Math.max(1, Math.round(ms / 60000)));
+}
+
+/** When the next period of this level starts, as precisely as that level needs. */
+function formatDashaNextStart(levelIndex, date) {
+  if (!date || Number.isNaN(date.getTime())) return "";
+  const month = dashaMonthShort(date);
+  if (levelIndex === 0) return String(date.getFullYear());
+  if (levelIndex === 1) return `${month} ${date.getFullYear()}`;
+  if (levelIndex === 2) return `${date.getDate()} ${month} ${date.getFullYear()}`;
+  if (levelIndex === 3) return `${date.getDate()} ${month}`;
+  return `${date.getDate()} ${month}, ${formatDashaClock(date)}`;
+}
+
+/** "Rules houses 4, 9 · sits in house 7" for a dasha lord, from this chart. */
+function dashaLordHousesLine(payload, planetKey) {
+  const table = payload?.planets_table || [];
+  const ruled = housesGovernedByPlanet(table, planetKey);
+  const sitRow = planetTableRowByName(table, planetKey);
+  const sits = Number(houseFromTableRow(sitRow || {}).number);
+  const parts = [];
+  const key = normalizeText(planetKey);
+  if (ruled.length && key !== "rahu" && key !== "ketu") {
+    parts.push(uiTextFmt(ruled.length === 1 ? "dasha.rulesHouse" : "dasha.rulesHouses", { houses: ruled.join(", ") }));
+  }
+  if (sits >= 1 && sits <= 12) parts.push(uiTextFmt("dasha.sitsHouse", { house: sits }));
+  const line = parts.join(" · ");
+  return line.charAt(0).toUpperCase() + line.slice(1);
+}
+
+function dashaSvgEl(tag, attrs) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  Object.entries(attrs).forEach(([name, value]) => el.setAttribute(name, String(value)));
+  return el;
+}
+
+const DASHA_NO_COLOR = "#8b6914";
+
+/** The planet's colour in the kundali chart: green strong, red weak. */
+function dashaPlanetColor(planets, name) {
+  const want = normalizeText(name);
+  const raw = String(planets.find((p) => normalizeText(p?.name) === want)?.planet_status_color || "").trim();
+  return /^#[0-9a-f]{6}$/i.test(raw) ? raw : DASHA_NO_COLOR;
+}
+
+/** ``share`` (0–1) of ``hex``, the rest of ``base``. */
+function mixDashaColor(hex, share, base = "#ffffff") {
+  const part = (color, at) => parseInt(color.slice(at, at + 2), 16);
+  return `#${[1, 3, 5]
+    .map((at) => Math.round(part(hex, at) * share + part(base, at) * (1 - share)).toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+/** One dasha card in its planet's colour: the mahadasha card is filled, the ones inside it are light. */
+function applyDashaBoxColors(box, color, filled) {
+  const vars = filled
+    ? {
+        bg: color, fg: "#ffffff", name: "#ffffff", edge: color, muted: mixDashaColor(color, 0.12), accent: "#ffffff",
+        "note-bg": mixDashaColor(color, 0.82, "#000000"), "note-fg": "#ffffff", dot: "#ffffff"
+      }
+    : {
+        bg: mixDashaColor(color, 0.05), fg: "#2b1d0e", name: color, edge: mixDashaColor(color, 0.5), muted: "#5b4a30", accent: color,
+        "note-bg": mixDashaColor(color, 0.12), "note-fg": "#2b1d0e", dot: color
+      };
+  Object.entries(vars).forEach(([key, value]) => box.style.setProperty(`--bx-${key}`, value));
+}
+
+/** Each dasha as a circle inside the one above it, all resting on the same bottom edge. */
+function createDashaNestSvg(levels, chainText, planets) {
+  const svg = dashaSvgEl("svg", { viewBox: "0 0 160 160", class: "dasha-nest__svg", role: "img" });
+  svg.setAttribute("aria-label", uiTextFmt("dasha.nestAria", { chain: chainText }));
+  levels.forEach((level, index) => {
+    const color = dashaPlanetColor(planets, level.planet);
+    const fill = index === 0 ? color : mixDashaColor(color, 0.1);
+    const edge = index === 0 ? color : mixDashaColor(color, 0.6);
+    const ink = index === 0 ? "#ffffff" : color;
+    const r = 70 - 13 * index;
+    const cy = 84 + 13 * index;
+    svg.appendChild(dashaSvgEl("circle", { cx: 80, cy, r, fill, stroke: edge, "stroke-width": 2 }));
+    if (index < 4) {
+      const label = dashaSvgEl("text", {
+        x: 80,
+        y: 31 + 26 * index,
+        "text-anchor": "middle",
+        "font-size": index === 0 ? 11 : 10,
+        "font-weight": 700,
+        fill: ink,
+        class: "dasha-nest__mark"
+      });
+      label.textContent = dashaPlanetShort(level.planet);
+      svg.appendChild(label);
+    }
+  });
+  const inner = levels.length - 1;
+  if (inner >= 0) {
+    const cy = 84 + 13 * inner;
+    const dot = dashaPlanetColor(planets, levels[inner].planet);
+    svg.appendChild(dashaSvgEl("circle", { cx: 80, cy, r: 10, fill: "none", stroke: dot, "stroke-opacity": 0.35, "stroke-width": 2 }));
+    svg.appendChild(dashaSvgEl("circle", { cx: 80, cy, r: 6, fill: dot }));
+  }
+  return svg;
+}
+
+/** The sub-periods inside one dasha as a thin bar: passed, the one running, still to come. */
+function createDashaSubBar(level, ageYears, ctx) {
+  const subs = listSubPeriods({
+    startLord: level.planet,
+    parentFromYears: level.fromYears,
+    parentDurationYears: level.toYears - level.fromYears,
+    durations: planetMahadashaYearsMap(ctx.planets),
+    sequence: vimshottariSequence()
+  });
+  if (!subs.length) return null;
+  const span = level.toYears - level.fromYears;
+  const bar = dashaEl("div", "dasha-box__bar");
+  bar.setAttribute("role", "img");
+  let nowName = "";
+  subs.forEach((sub) => {
+    const width = ((sub.toYears - sub.fromYears) / span) * 100;
+    const state = ageYears >= sub.toYears ? "past" : ageYears >= sub.fromYears ? "now" : "future";
+    if (state === "now") nowName = dashaPlanetName(sub.planet);
+    const seg = dashaEl("span", "dasha-box__seg", width >= 7 ? dashaPlanetShort(sub.planet) : "");
+    seg.dataset.state = state;
+    const color = dashaPlanetColor(ctx.planets, sub.planet);
+    seg.style.background = state === "now" ? color : mixDashaColor(color, state === "past" ? 0.32 : 0.12);
+    seg.style.color = state === "now" ? "#ffffff" : mixDashaColor(color, 0.85, "#000000");
+    seg.style.width = `${width.toFixed(2)}%`;
+    seg.title = dashaPlanetName(sub.planet);
+    bar.appendChild(seg);
+  });
+  bar.setAttribute(
+    "aria-label",
+    `${subs.map((sub) => dashaPlanetName(sub.planet)).join(", ")}${nowName ? ` · ${uiTextFmt("dasha.barNow", { planet: nowName })}` : ""}`
+  );
+  return { bar, count: subs.length };
+}
+
+function dashaEl(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+/** Every level at the picked moment: planet, dates, progress, time left and the next planet. */
+function dashaLevelsAt(ageYears, atDate, ctx) {
   const path = dashaPathAtAge(ageYears, ctx.planets);
-  if (!path.length) {
-    const empty = document.createElement("p");
-    empty.className = "dasha-age__empty";
+  const formats = dashaTreeLevels();
+  return path.map(({ levelIndex, period }) => {
+    const fromDate = dateFromBirthAgeYears(ctx.birthDate, period.fromYears);
+    const toDate = dateFromBirthAgeYears(ctx.birthDate, period.toYears);
+    const nextPath = dashaPathAtAge(period.toYears + 1e-7, ctx.planets);
+    const next = period.toYears < DASHA_AGE_LINE_MAX
+      ? nextPath.find((row) => row.levelIndex === levelIndex)?.period || null
+      : null;
+    return {
+      levelIndex,
+      planet: period.planet,
+      fromYears: period.fromYears,
+      toYears: period.toYears,
+      range: formats[levelIndex].formatRange(fromDate, toDate),
+      progress: dashaSpanProgress(ageYears, period.fromYears, period.toYears),
+      leftMs: toDate ? toDate.getTime() - atDate.getTime() : NaN,
+      next: next ? { planet: next.planet, start: toDate } : null
+    };
+  });
+}
+
+/** Colours for one date or one part of the life bar, from its mahadasha planet. */
+function setDashaPlanetColor(el, planets, name) {
+  const color = dashaPlanetColor(planets, name);
+  el.style.setProperty("--dasha-color", color);
+  el.style.setProperty("--dasha-soft", `${color}1a`);
+  el.style.setProperty("--dasha-past", `${color}47`);
+}
+
+function createDashaDatePicker(ctx, onPick) {
+  const card = dashaEl("div", "dasha-pick");
+
+  const top = dashaEl("div", "dasha-pick__top");
+  const prev = dashaEl("button", "dasha-pick__step");
+  prev.type = "button";
+  prev.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  bindUiText(prev, "dasha.prevMonth", "aria");
+  const next = dashaEl("button", "dasha-pick__step");
+  next.type = "button";
+  next.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  bindUiText(next, "dasha.nextMonth", "aria");
+  const title = dashaEl("div", "dasha-pick__title");
+  const monthEl = dashaEl("div", "dasha-pick__month");
+  const ageEl = dashaEl("div", "dasha-pick__age");
+  title.append(monthEl, ageEl);
+  top.append(prev, title, next);
+
+  const week = dashaEl("div", "dasha-pick__week");
+  week.setAttribute("role", "group");
+
+  const foot = dashaEl("div", "dasha-pick__foot");
+  const calendarBtn = dashaEl("button", "dasha-pick__calendar");
+  calendarBtn.type = "button";
+  bindUiText(calendarBtn, "dasha.pickDate");
+  const dateInput = document.createElement("input");
+  dateInput.type = "date";
+  dateInput.className = "dasha-pick__input";
+  dateInput.hidden = true;
+  bindUiText(dateInput, "dasha.pickDateLabel", "aria");
+  const nowEl = dashaEl("button", "dasha-pick__now");
+  nowEl.type = "button";
+  foot.append(calendarBtn, nowEl);
+
+  card.append(top, week, foot, dateInput);
+
+  const minDate = ctx.birthDate;
+  const maxDate = dateFromBirthAgeYears(ctx.birthDate, DASHA_AGE_LINE_MAX - 1e-6);
+  if (minDate && !Number.isNaN(minDate.getTime())) dateInput.min = isoDateOnly(minDate);
+  if (maxDate && !Number.isNaN(maxDate.getTime())) dateInput.max = isoDateOnly(maxDate);
+
+  /** Same clock time on another day, kept inside birth … 120 years. */
+  function onDay(year, month, day) {
+    const base = ctx.selectedDate;
+    const last = new Date(year, month + 1, 0).getDate();
+    const date = new Date(year, month, Math.min(day, last), base.getHours(), base.getMinutes(), base.getSeconds());
+    if (minDate && date < minDate) return new Date(minDate.getTime());
+    if (maxDate && date > maxDate) return new Date(maxDate.getTime());
+    return date;
+  }
+
+  function outOfRange(date) {
+    const endOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59);
+    const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    return (minDate && endOfDay < minDate) || (maxDate && startOfDay > maxDate);
+  }
+
+  function render() {
+    const selected = ctx.selectedDate;
+    monthEl.textContent = `${dashaMonthLong(selected)} ${selected.getFullYear()}`;
+    const age = Math.floor(clampDashaAge(ageYearsBetween(ctx.birthDate, selected) || 0) + 1e-9);
+    ageEl.textContent = uiTextFmt("dasha.ageYears", { n: age });
+    week.setAttribute("aria-label", monthEl.textContent);
+    week.replaceChildren();
+    const start = new Date(selected.getFullYear(), selected.getMonth(), selected.getDate() - selected.getDay());
+    for (let i = 0; i < 7; i += 1) {
+      const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const btn = dashaEl("button", "dasha-pick__day");
+      btn.type = "button";
+      btn.append(dashaEl("span", "dasha-pick__wd", dashaWeekdayShort(day)), dashaEl("span", "dasha-pick__dn", String(day.getDate())));
+      const on = sameCalendarDay(day, selected);
+      btn.classList.toggle("is-on", on);
+      btn.classList.toggle("is-today", sameCalendarDay(day, ctx.liveDate));
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.setAttribute("aria-label", `${day.getDate()} ${dashaMonthLong(day)} ${day.getFullYear()}`);
+      btn.disabled = Boolean(outOfRange(day));
+      const dayAge = clampDashaAge(ageYearsBetween(ctx.birthDate, onDay(day.getFullYear(), day.getMonth(), day.getDate())) || 0);
+      const mahadasha = listMahadashaPeriods(ctx.planets).find((p) => dayAge >= p.fromYears && dayAge < p.toYears);
+      setDashaPlanetColor(btn, ctx.planets, mahadasha?.planet);
+      btn.addEventListener("click", () => onPick(onDay(day.getFullYear(), day.getMonth(), day.getDate())));
+      week.appendChild(btn);
+    }
+    const isNow = Math.abs(selected.getTime() - ctx.liveDate.getTime()) < 60000;
+    nowEl.classList.toggle("is-live", isNow);
+    nowEl.disabled = isNow;
+    bindUiText(nowEl, isNow ? "dasha.nowLive" : "dasha.backToNow");
+    dateInput.value = isoDateOnly(selected);
+    prev.disabled = Boolean(minDate && new Date(selected.getFullYear(), selected.getMonth(), 0) < minDate);
+    next.disabled = Boolean(maxDate && new Date(selected.getFullYear(), selected.getMonth() + 1, 1) > maxDate);
+  }
+
+  prev.addEventListener("click", () => {
+    const s = ctx.selectedDate;
+    onPick(onDay(s.getFullYear(), s.getMonth() - 1, s.getDate()));
+  });
+  next.addEventListener("click", () => {
+    const s = ctx.selectedDate;
+    onPick(onDay(s.getFullYear(), s.getMonth() + 1, s.getDate()));
+  });
+  nowEl.addEventListener("click", () => onPick(new Date(ctx.liveDate.getTime())));
+  calendarBtn.addEventListener("click", () => {
+    dateInput.hidden = false;
+    try {
+      if (typeof dateInput.showPicker === "function") {
+        dateInput.showPicker();
+        return;
+      }
+    } catch {
+      /* showPicker needs a user gesture in some browsers; the field stays open */
+    }
+    dateInput.focus();
+  });
+  dateInput.addEventListener("change", () => {
+    const match = String(dateInput.value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return;
+    dateInput.hidden = true;
+    onPick(onDay(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  });
+
+  return { el: card, render };
+}
+
+/** The mahadashas of a whole life as one ribbon, with a marker at the picked age. */
+function createDashaLifeRibbon(ctx, onPick) {
+  const wrap = dashaEl("div", "dasha-ribbon");
+  const head = dashaEl("div", "dasha-ribbon__head");
+  const title = dashaEl("h3", "dasha-ribbon__title");
+  bindUiText(title, "dasha.lifeTitle");
+  const spanEl = dashaEl("span", "dasha-ribbon__span");
+  head.append(title, spanEl);
+
+  const periods = listMahadashaPeriods(ctx.planets)
+    .map((period) => ({
+      ...period,
+      from: Math.max(0, period.fromYears),
+      to: Math.min(DASHA_AGE_LINE_MAX, period.toYears)
+    }))
+    .filter((period) => period.to > period.from);
+  const endAge = periods.length ? periods[periods.length - 1].to : DASHA_AGE_LINE_MAX;
+  const pct = (age) => `${(Math.min(endAge, Math.max(0, age)) / endAge) * 100}%`;
+  bindUiFmt(spanEl, "dasha.lifeSpan", { n: Math.round(endAge) });
+
+  const stage = dashaEl("div", "dasha-ribbon__stage");
+  const marker = dashaEl("div", "dasha-ribbon__you");
+  const bar = dashaEl("div", "dasha-ribbon__bar");
+  const needle = dashaEl("div", "dasha-ribbon__needle");
+  needle.setAttribute("aria-hidden", "true");
+  const segs = periods.map((period) => {
+    const seg = dashaEl("button", "dasha-ribbon__seg");
+    seg.type = "button";
+    const width = ((period.to - period.from) / endAge) * 100;
+    seg.style.width = `${width}%`;
+    const name = dashaPlanetName(period.planet);
+    seg.textContent = width >= 12 ? name : dashaPlanetShort(period.planet);
+    const fromYear = dateFromBirthAgeYears(ctx.birthDate, period.from)?.getFullYear();
+    const toYear = dateFromBirthAgeYears(ctx.birthDate, period.to)?.getFullYear();
+    const label = `${name} ${dashaLevelText("Mahadasha")} ${fromYear || ""} – ${toYear || ""}`.trim();
+    seg.title = label;
+    seg.setAttribute("aria-label", label);
+    seg.addEventListener("click", (event) => {
+      // Tap inside the current one: that point; another one: its start.
+      const rect = bar.getBoundingClientRect();
+      const age = rect.width > 0 ? ((event.clientX - rect.left) / rect.width) * endAge : period.from;
+      const inside = event.detail > 0 && age >= period.from && age < period.to;
+      onPick(dateFromBirthAgeYears(ctx.birthDate, inside ? age : period.from + 1e-4));
+    });
+    setDashaPlanetColor(seg, ctx.planets, period.planet);
+    bar.appendChild(seg);
+    return { seg, period };
+  });
+  stage.append(marker, bar, needle);
+
+  const ticks = dashaEl("div", "dasha-ribbon__ticks");
+  wrap.append(head, stage, ticks);
+
+  function render() {
+    const age = clampDashaAge(ageYearsBetween(ctx.birthDate, ctx.selectedDate) || 0);
+    marker.style.left = pct(age);
+    needle.style.left = pct(age);
+    marker.textContent = uiTextFmt("dasha.youHere", { age: Math.floor(age + 1e-9) });
+    let current = null;
+    segs.forEach(({ seg, period }) => {
+      const state = age >= period.to ? "past" : age >= period.from ? "now" : "future";
+      seg.dataset.state = state;
+      seg.setAttribute("aria-pressed", state === "now" ? "true" : "false");
+      if (state === "now") current = period;
+    });
+    setDashaPlanetColor(stage, ctx.planets, current?.planet);
+    // Birth year, this mahadasha's start and end, the last year; close ones are left out.
+    const marks = [0];
+    if (current) marks.push(current.from, current.to);
+    marks.push(endAge);
+    const shown = [];
+    ticks.replaceChildren();
+    marks.forEach((tickAge) => {
+      const at = (tickAge / endAge) * 100;
+      if (shown.some((other) => Math.abs(other - at) < 11)) return;
+      const year = dateFromBirthAgeYears(ctx.birthDate, tickAge)?.getFullYear();
+      if (!year) return;
+      shown.push(at);
+      const tick = dashaEl("span", "dasha-ribbon__tick", String(year));
+      tick.style.left = `${at}%`;
+      if (at <= 0) tick.classList.add("is-first");
+      if (at >= 100) tick.classList.add("is-last");
+      ticks.appendChild(tick);
+    });
+  }
+
+  return { el: wrap, render };
+}
+
+/** One level's card: what it is, how long is left, its sub-periods, then the next level inside it. */
+function createDashaLevelBox(levels, index, payload, ctx, age, isToday) {
+  const level = levels[index];
+  const box = dashaEl("div", `dasha-box dasha-box--${level.levelIndex}`);
+  applyDashaBoxColors(box, dashaPlanetColor(ctx.planets, level.planet), index === 0);
+
+  const head = dashaEl("div", "dasha-box__head");
+  const role = dashaEl("span", "dasha-box__role");
+  const dot = dashaEl("span", "dasha-box__dot");
+  dot.setAttribute("aria-hidden", "true");
+  role.append(dot, document.createTextNode(`${dashaLevelText(DASHA_LEVELS[level.levelIndex].label)} · ${uiText(DASHA_LEVELS[level.levelIndex].role)}`));
+  head.append(role, dashaEl("span", "dasha-box__left", formatDashaTimeLeft(level.leftMs)));
+
+  const nameRow = dashaEl("div", "dasha-box__name-row");
+  nameRow.append(
+    dashaEl("span", "dasha-box__planet", dashaPlanetName(level.planet)),
+    dashaEl("span", "dasha-box__range", level.range)
+  );
+
+  const note = dashaEl("div", "dasha-box__note");
+  const theme = dashaPlanetTheme(level.planet);
+  if (theme) note.appendChild(dashaEl("p", "dasha-box__theme", uiTextFmt("dasha.theme", { theme })));
+  const houses = dashaLordHousesLine(payload, level.planet);
+  if (houses) note.appendChild(dashaEl("p", "dasha-box__houses", houses));
+  if (level.next) {
+    note.appendChild(
+      dashaEl(
+        "div",
+        "dasha-box__next",
+        uiTextFmt("dasha.next", {
+          planet: dashaPlanetName(level.next.planet),
+          date: formatDashaNextStart(level.levelIndex, level.next.start)
+        })
+      )
+    );
+  }
+  box.append(head, nameRow);
+  if (note.childNodes.length) box.appendChild(note);
+
+  const inner = levels[index + 1];
+  if (inner) {
+    const sub = createDashaSubBar(level, age, ctx);
+    if (sub) {
+      box.append(
+        dashaEl("div", "dasha-box__sub-title", uiTextFmt(`dasha.sub.${level.levelIndex}`, { n: sub.count, planet: dashaPlanetName(level.planet) })),
+        sub.bar
+      );
+    }
+    const into = dashaEl("div", "dasha-box__into");
+    into.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v9h13m-4-4l4 4-4 4"/></svg>';
+    into.appendChild(
+      document.createTextNode(
+        uiTextFmt(isToday ? "dasha.insideNow" : "dasha.insideOn", {
+          planet: dashaPlanetName(inner.planet),
+          level: dashaLevelText(DASHA_LEVELS[inner.levelIndex].label)
+        })
+      )
+    );
+    box.append(into, createDashaLevelBox(levels, index + 1, payload, ctx, age, isToday));
+  }
+  return box;
+}
+
+/** Parchment card: circles one inside another, the planets as a nested list, a gist, then the nested level cards. */
+function renderDashaTodayCard(card, payload, ctx) {
+  card.replaceChildren();
+  const atDate = ctx.selectedDate;
+  const age = clampDashaAge(ageYearsBetween(ctx.birthDate, atDate) || 0);
+  const levels = dashaLevelsAt(age, atDate, ctx);
+  if (!levels.length) {
+    const empty = dashaEl("p", "dasha-card__empty");
     bindUiText(empty, "dasha.empty");
-    host.appendChild(empty);
+    card.appendChild(empty);
     return;
   }
-  let nestHost = host;
-  path.forEach((row) => {
-    const el = createDashaPathRow(row.levelIndex, row.period, payload, ctx);
-    nestHost.appendChild(el);
-    const nest = el.querySelector(":scope > .dasha-path__main > .dasha-path__nest");
-    if (nest) nestHost = nest;
+  const isToday = sameCalendarDay(atDate, ctx.liveDate);
+  const dateText = formatDashaCalendarDate(atDate);
+  const fullChain = levels.map((level) => dashaPlanetName(level.planet)).join(" › ");
+
+  const top = dashaEl("div", "dasha-nest");
+  const art = dashaEl("div", "dasha-nest__art");
+  art.appendChild(createDashaNestSvg(levels, fullChain, ctx.planets));
+  const list = dashaEl("div", "dasha-nest__list");
+  list.appendChild(dashaEl("div", "dasha-nest__when", uiTextFmt(isToday ? "dasha.today" : "dasha.onDate", { date: dateText })));
+  levels.forEach((level, index) => {
+    const row = dashaEl("div", `dasha-nest__row dasha-nest__row--${level.levelIndex}`);
+    if (index > 0) {
+      const arrow = dashaEl("span", "dasha-nest__arrow", "↳");
+      arrow.setAttribute("aria-hidden", "true");
+      row.appendChild(arrow);
+    }
+    const nameEl = dashaEl("span", "dasha-nest__planet", dashaPlanetName(level.planet));
+    nameEl.style.color = dashaPlanetColor(ctx.planets, level.planet);
+    row.append(
+      nameEl,
+      dashaEl("span", "dasha-nest__level", uiText(`dasha.short.${level.levelIndex}`))
+    );
+    list.appendChild(row);
   });
+  top.append(art, list);
+  card.append(top, dashaEl("div", "dasha-nest__note", uiText("dasha.nestNote")));
+
+  const maha = levels[0];
+  const antar = levels[1];
+  const gist = dashaEl("div", "dasha-card__gist");
+  gist.append(dashaEl("div", "dasha-card__gist-label", uiText(isToday ? "dasha.gistToday" : "dasha.gistOn")));
+  const gistText = antar
+    ? uiTextFmt("dasha.gist", {
+        maha: dashaPlanetName(maha.planet),
+        mahaTheme: dashaPlanetTheme(maha.planet),
+        antar: dashaPlanetName(antar.planet),
+        antarTheme: dashaPlanetTheme(antar.planet)
+      })
+    : uiTextFmt("dasha.gistMaha", { maha: dashaPlanetName(maha.planet), mahaTheme: dashaPlanetTheme(maha.planet) });
+  gist.appendChild(dashaEl("p", "dasha-card__gist-text", gistText));
+  card.appendChild(gist);
+
+  card.appendChild(createDashaLevelBox(levels, 0, payload, ctx, age, isToday));
+
+  if (window.SaptarishiAskAi && typeof window.SaptarishiAskAi.open === "function") {
+    // Ask Granth needs an area first: the box opens on its 12-house picker.
+    const ask = dashaEl("button", "dasha-card__ask", uiText("dasha.askAi"));
+    ask.type = "button";
+    ask.addEventListener("click", () => window.SaptarishiAskAi.open());
+    card.appendChild(ask);
+  }
 }
 
 function createDashaExplorer(payload, snapshot, onSelectAge) {
   const birthDate = parseBirthDateFromKundaliPayload(payload);
   const planets = Array.isArray(payload?.planets) ? payload.planets : [];
-  const liveAge = Math.min(
-    DASHA_AGE_LINE_MAX,
-    Math.max(0, ageYearsBetween(birthDate, snapshot.asOfDate) || 0)
-  );
-  const mahadashas = listMahadashaPeriods(planets);
-  const ctx = {
-    birthDate,
-    planets,
-    durations: planetMahadashaYearsMap(planets),
-    sequence: vimshottariSequence(),
-    selectedAge: liveAge,
-    onPickAge: () => {}
-  };
+  const liveDate =
+    snapshot?.asOfDate && !Number.isNaN(snapshot.asOfDate.getTime()) ? new Date(snapshot.asOfDate.getTime()) : new Date();
+  const ctx = { birthDate, planets, liveDate, selectedDate: new Date(liveDate.getTime()) };
 
-  const root = document.createElement("div");
-  root.className = "dasha-life";
+  const root = dashaEl("div", "dasha-life");
+  const card = dashaEl("div", "dasha-card");
+  let picker = null;
+  let ribbon = null;
 
-  const stack = document.createElement("div");
-  stack.className = "dasha-life__stack";
-
-  let primed = false;
-  function showAt(ageYears) {
-    renderDashaAgeStack(stack, ageYears, payload, ctx);
-    if (!primed) {
-      primed = true;
-      return;
-    }
-    if (typeof onSelectAge === "function") onSelectAge(ageYears);
+  function show() {
+    picker.render();
+    ribbon.render();
+    renderDashaTodayCard(card, payload, ctx);
   }
 
-  ctx.onPickAge = showAt;
-  const line = createDashaAgeLine(mahadashas, payload, liveAge, showAt);
-  ctx.onPickAge = (ageYears) => line.pick(ageYears);
-  root.append(line.wrap, stack);
-  line.pick(liveAge);
+  function pick(date) {
+    if (!date || Number.isNaN(date.getTime())) return;
+    ctx.selectedDate = date;
+    show();
+    if (typeof onSelectAge === "function") {
+      onSelectAge(clampDashaAge(ageYearsBetween(birthDate, date) || 0));
+    }
+  }
+
+  picker = createDashaDatePicker(ctx, pick);
+  ribbon = createDashaLifeRibbon(ctx, pick);
+  root.append(picker.el, ribbon.el, card);
+  show();
   return root;
 }
 
@@ -6758,13 +6813,29 @@ function ensureKundaliQaPopoverElement() {
   pop.hidden = true;
   pop.setAttribute("role", "dialog");
   pop.setAttribute("aria-modal", "false");
+  const head = document.createElement("div");
+  head.className = "kundali-qa-popover__head";
   const questionEl = document.createElement("p");
   questionEl.className = "kundali-qa-popover__question";
   questionEl.id = `${KUNDALI_QA_POPOVER_ID}-question`;
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "kundali-qa-popover__close";
+  closeBtn.setAttribute("aria-label", chartText("Close"));
+  closeBtn.title = chartText("Close");
+  closeBtn.innerHTML = '<span aria-hidden="true">&times;</span>';
+  closeBtn.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const trigger = kundaliQaPopoverState.trigger;
+    closeKundaliQaPopover();
+    trigger?.focus();
+  });
+  head.append(questionEl, closeBtn);
   const answerEl = document.createElement("div");
   answerEl.className = "kundali-qa-popover__answer";
   answerEl.id = `${KUNDALI_QA_POPOVER_ID}-answer`;
-  pop.append(questionEl, answerEl);
+  pop.append(head, answerEl);
   document.body.appendChild(pop);
   kundaliQaPopoverState.el = pop;
   return pop;
@@ -6786,7 +6857,8 @@ function positionKundaliQaPopover(trigger) {
     left = Math.max(margin, window.innerWidth - popRect.width - margin);
   }
   if (top + popRect.height > window.innerHeight - margin) {
-    top = Math.max(margin, triggerRect.top - popRect.height - margin);
+    const above = triggerRect.top - popRect.height - margin;
+    top = above >= margin ? above : Math.max(margin, window.innerHeight - popRect.height - margin);
   }
   pop.style.left = `${Math.round(left)}px`;
   pop.style.top = `${Math.round(top)}px`;
@@ -6908,6 +6980,13 @@ function bindKundaliQaGlobalInteractions() {
   kundaliQaPopoverState.bound = true;
 
   document.addEventListener("click", (event) => {
+    // (i) buttons written as plain HTML (e.g. the app's "You" tab) have no handler of their own.
+    const infoBtn = event.target?.closest?.(".kundali-info-btn[data-qa-key]");
+    if (infoBtn) {
+      event.preventDefault();
+      openKundaliQaPopover(infoBtn.dataset.qaKey, infoBtn);
+      return;
+    }
     const pop = kundaliQaPopoverState.el;
     if (!pop || pop.hidden) return;
     const trigger = kundaliQaPopoverState.trigger;
@@ -6932,7 +7011,31 @@ function bindKundaliQaGlobalInteractions() {
     },
     { passive: true }
   );
+
+  // Keep the box beside its (i) while the page scrolls; close it once the (i) leaves the screen.
+  document.addEventListener(
+    "scroll",
+    (event) => {
+      const pop = kundaliQaPopoverState.el;
+      const trigger = kundaliQaPopoverState.trigger;
+      if (!pop || pop.hidden || !trigger) return;
+      if (event.target instanceof Node && pop.contains(event.target)) return;
+      const rect = trigger.getBoundingClientRect();
+      if (!trigger.isConnected || rect.bottom < 0 || rect.top > window.innerHeight) {
+        closeKundaliQaPopover();
+        return;
+      }
+      positionKundaliQaPopover(trigger);
+    },
+    { passive: true, capture: true }
+  );
 }
+
+/** For the Android app's Back button: close the (i) box first. */
+window.SaptarishiKundaliQa = {
+  isOpen: () => Boolean(kundaliQaPopoverState.el && !kundaliQaPopoverState.el.hidden),
+  close: closeKundaliQaPopover
+};
 
 function initKundaliQaFromDatabase(db) {
   bindKundaliQaGlobalInteractions();
@@ -7489,90 +7592,6 @@ function bindKundaliChartZoom(host, chartPayload, title, nav) {
   });
 }
 
-/**
- * Render yoga/dosha tiles from a kundali match block
- * (same click-to-expand pattern as Remedy navatara).
- */
-function canViewLockedPremiumContent() {
-  if (typeof SaptarishiAuth === "undefined") return false;
-  if (typeof SaptarishiAuth.hasAdvancePlan === "function" && SaptarishiAuth.hasAdvancePlan()) {
-    return true;
-  }
-  if (typeof SaptarishiAuth.hasUnlimitedPremium === "function" && SaptarishiAuth.hasUnlimitedPremium()) {
-    return true;
-  }
-  const name = birthName ? String(birthName.value || "").trim() : "";
-  if (typeof SaptarishiAuth.canViewBirthRemedies === "function") {
-    return Boolean(SaptarishiAuth.canViewBirthRemedies(name));
-  }
-  const usage = SaptarishiAuth.getUsage ? SaptarishiAuth.getUsage() : null;
-  if (usage && usage.remedy_unlocked === true) return true;
-  if (typeof SaptarishiAuth.isBirthPaid === "function" && name) {
-    return Boolean(SaptarishiAuth.isBirthPaid(name, usage));
-  }
-  return false;
-}
-
-function openUnlockWalletFromBlur() {
-  const charge =
-    (typeof SAPTARISHI_CONSTANTS !== "undefined" &&
-      (SAPTARISHI_CONSTANTS.BIRTH_CHARGE_INR || SAPTARISHI_CONSTANTS.QUERY_CHARGE_INR)) ||
-    51;
-  const message = `Add money to your wallet to unlock remedy (₹${charge} per birth).`;
-  if (typeof SaptarishiAuth !== "undefined" && SaptarishiAuth.openUnlockFromBlur) {
-    SaptarishiAuth.openUnlockFromBlur({ message });
-    return;
-  }
-  if (typeof SaptarishiAuth !== "undefined" && SaptarishiAuth.getToken && !SaptarishiAuth.getToken()) {
-    if (SaptarishiAuth.ensureAuth) {
-      SaptarishiAuth.ensureAuth({
-        tab: "login",
-        required: true,
-        message: "Sign in to continue."
-      });
-    }
-    return;
-  }
-  if (typeof SaptarishiAuth !== "undefined" && SaptarishiAuth.openWalletFlow) {
-    SaptarishiAuth.openWalletFlow({
-      required: true,
-      addMoney: true,
-      message
-    });
-    return;
-  }
-  if (globalThis.SaptarishiWalletModal && SaptarishiWalletModal.open) {
-    SaptarishiWalletModal.open();
-  }
-}
-
-function blurLockedTextElement(el) {
-  if (!el) return;
-  const value = String(el.textContent || "").trim();
-  if (!value || value === "—") return;
-  el.textContent = "";
-  const span = document.createElement("span");
-  span.className = "remedy-text--blurred";
-  span.textContent = value;
-  span.setAttribute("title", "Add money to unlock");
-  span.setAttribute("aria-label", "Blurred text. Add money to wallet to unlock.");
-  span.setAttribute("role", "button");
-  span.setAttribute("tabindex", "0");
-  el.appendChild(span);
-  el.classList.add("remedy-text-cell--locked");
-  if (span.dataset.remedyUnlockBound === "1") return;
-  span.dataset.remedyUnlockBound = "1";
-  const open = (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    openUnlockWalletFromBlur();
-  };
-  span.addEventListener("click", open);
-  span.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") open(event);
-  });
-}
-
 /** Red strength tints on Planet/Houses Status tiles. */
 function isAdversePlanetColorKind(kind) {
   const k = String(kind || "").trim().toLowerCase();
@@ -7590,42 +7609,11 @@ function housePlanetsTileIsAdverse(houseRows, representativeRow, allRows) {
   return Number.isFinite(n) && n < 0;
 }
 
-function applyAdverseHouseTileContentLock(btn, panel) {
-  if (canViewLockedPremiumContent()) return;
-  if (!btn && !panel) return;
-  if (btn) {
-    btn.classList.add("house-planets-tile-btn--content-locked");
-    btn
-      .querySelectorAll(".house-planets-tile-btn__for, .house-planets-tile-btn__pct")
-      .forEach((el) => blurLockedTextElement(el));
-  }
-  if (!panel) return;
-  panel.classList.add("house-planets-tile-panel--locked");
-  panel
-    .querySelectorAll(
-      ".house-planets-sheet__for, .house-planets-sheet__planets, .house-planets-sheet__pct, .house-planets-sheet__split, .house-planets-sheet__desc, .house-planets-sheet__table tbody td"
-    )
-    .forEach((el) => blurLockedTextElement(el));
-}
-
-function blurMatchTileButtonLabel(btn) {
-  if (!btn) return;
-  const nameEl = btn.querySelector(".kundali-yog-btn__name");
-  if (nameEl) {
-    blurLockedTextElement(nameEl);
-    return;
-  }
-  const label = String(btn.textContent || "").trim();
-  if (!label) return;
-  btn.textContent = "";
-  const hold = document.createElement("span");
-  hold.className = "remedy-navatara-btn__label";
-  hold.textContent = label;
-  btn.appendChild(hold);
-  blurLockedTextElement(hold);
-}
-
-function renderKundaliMatchTilesFromPayload(payload, options) {
+/**
+ * Render yogas or doshas from a kundali match block as rows like the houses list:
+ * name, strength and bar; opened, what it is, its rule and place in this chart, and the remedy.
+ */
+function renderKundaliMatchRowsFromPayload(payload, options) {
   const {
     sectionId,
     headingId,
@@ -7638,9 +7626,6 @@ function renderKundaliMatchTilesFromPayload(payload, options) {
     ariaItemKind,
     buttonClassName,
     isBadItem,
-    blurPanelText,
-    blurAdverseTiles,
-    showRemedyHint,
     showYogaStrength,
     sortByStrength
   } = options;
@@ -7666,12 +7651,8 @@ function renderKundaliMatchTilesFromPayload(payload, options) {
       return an.localeCompare(bn);
     });
   }
-  listEl.innerHTML = "";
+  listEl.replaceChildren();
   listEl.classList.remove("kundali-open-list", "tiles-all-expanded");
-  const tileToggle = {
-    buttonSelector: ".remedy-navatara-btn",
-    activeClass: "remedy-navatara-btn--active"
-  };
 
   if (!items.length) {
     section.hidden = true;
@@ -7698,117 +7679,172 @@ function renderKundaliMatchTilesFromPayload(payload, options) {
     summaryEl.hidden = true;
   }
 
-  const contentLocked = !canViewLockedPremiumContent();
-  const lockAllPanels = Boolean(blurPanelText) && contentLocked;
+  const panelText = (value) =>
+    options.fullHindiPanel ? doshPanelText(String(value)) : chartText(String(value));
+  const rows = [];
+
+  // Tiles come in groups by strength: Strong (40%+), Moderate (20–39%), Weak, then any without one.
+  const strengthGroup = (item) => {
+    const pct = item?.strength_percent;
+    if (!showYogaStrength || typeof pct !== "number" || !Number.isFinite(pct)) return "none";
+    return pct >= 40 ? "strong" : pct >= 20 ? "medium" : "weak";
+  };
+  const GROUP_ORDER = ["strong", "medium", "weak", "none"];
+  const GROUP_LABEL_KEYS = {
+    strong: "life.toneStrong",
+    medium: "life.toneMedium",
+    weak: "life.toneWeak",
+    none: "life.toneNone"
+  };
+  if (options.tiles) {
+    items = GROUP_ORDER.flatMap((group) => items.filter((item) => strengthGroup(item) === group));
+  }
+  let lastGroup = null;
 
   for (const item of items) {
+    if (options.tiles && strengthGroup(item) !== lastGroup) {
+      lastGroup = strengthGroup(item);
+      const count = items.filter((other) => strengthGroup(other) === lastGroup).length;
+      const groupHead = document.createElement("div");
+      groupHead.className = `life-match-group life-tone--${lastGroup}`;
+      groupHead.textContent = `${uiText(GROUP_LABEL_KEYS[lastGroup])} (${count})`;
+      listEl.appendChild(groupHead);
+    }
     const itemIsBad =
       typeof isBadItem === "function"
         ? Boolean(isBadItem(item))
         : Boolean(buttonClassName && /dosh/i.test(buttonClassName));
-    const wrap = document.createElement("div");
-    wrap.className = "remedy-navatara-item";
-
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "remedy-navatara-btn";
-    if (itemIsBad || (buttonClassName && /dosh/i.test(buttonClassName))) {
-      btn.classList.add("remedy-navatara-btn--dosh");
-    }
-    btn.dataset.matchKey = String(item.key || "");
-    btn.setAttribute("aria-pressed", "false");
-    btn.setAttribute("aria-expanded", "false");
+    const percent =
+      showYogaStrength && typeof item.strength_percent === "number" && Number.isFinite(item.strength_percent)
+        ? item.strength_percent
+        : null;
+    const isTopList =
+      itemsKey === "yogas" && String(item.is_under_top_list || "").trim().toLowerCase() === "yes";
     const nameText = String(item.name || item.key || ariaItemKind || headingLabel);
     const nameEl = document.createElement("span");
-    nameEl.className = "kundali-yog-btn__name";
     const named = options.fullHindiPanel && window.SaptarishiI18n && window.SaptarishiI18n.doshName
       ? window.SaptarishiI18n.doshName(nameText)
       : nameText;
-    nameEl.textContent = named !== nameText ? named : chartText(nameText);
-    const isTopList =
-      itemsKey === "yogas" &&
-      String(item.is_under_top_list || "").trim().toLowerCase() === "yes";
-    if (isTopList) {
-      const nameRow = document.createElement("span");
-      nameRow.className = "kundali-yog-btn__name-row";
-      nameRow.appendChild(nameEl);
-      const starEl = document.createElement("span");
-      starEl.className = "kundali-yog-btn__star";
-      starEl.textContent = "★";
-      starEl.setAttribute("aria-hidden", "true");
-      nameRow.appendChild(starEl);
-      btn.appendChild(nameRow);
-      btn.title = summaryLangHi()
-        ? `${nameEl.textContent} — शीर्ष 15 योगों में`
-        : `${nameText} — top 15 yoga`;
+    const shownName = named !== nameText ? named : chartText(nameText);
+    const wrap = document.createElement("div");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.matchKey = String(item.key || "");
+    btn.setAttribute("aria-expanded", "false");
+    let pctEl = null;
+
+    if (options.tiles) {
+      // A square tile: green for a good yoga, red for a bad one, with the name, a star for
+      // the top 15 and the strength; the reading opens across the grid below it.
+      wrap.className = "remedy-navatara-item life-match-tile";
+      btn.className = "remedy-navatara-btn";
+      if (itemIsBad) btn.classList.add("remedy-navatara-btn--dosh");
+      nameEl.className = "kundali-yog-btn__name";
+      nameEl.textContent = shownName;
+      if (isTopList) {
+        const nameRow = document.createElement("span");
+        nameRow.className = "kundali-yog-btn__name-row";
+        const starEl = document.createElement("span");
+        starEl.className = "kundali-yog-btn__star";
+        starEl.textContent = "★";
+        starEl.setAttribute("aria-hidden", "true");
+        nameRow.append(nameEl, starEl);
+        btn.appendChild(nameRow);
+        btn.title = summaryLangHi() ? `${shownName} — शीर्ष 15 योगों में` : `${shownName} — top 15 yoga`;
+      } else {
+        btn.appendChild(nameEl);
+        btn.title = shownName;
+      }
+      if (percent != null) {
+        pctEl = document.createElement("span");
+        pctEl.className = "kundali-yog-btn__pct";
+        pctEl.textContent = `${percent}%`;
+        btn.appendChild(pctEl);
+      }
     } else {
-      btn.appendChild(nameEl);
-      btn.title = nameEl.textContent;
-    }
-    if (
-      showYogaStrength &&
-      typeof item.strength_percent === "number" &&
-      Number.isFinite(item.strength_percent)
-    ) {
-      const pctEl = document.createElement("span");
-      pctEl.className = "kundali-yog-btn__pct";
-      pctEl.textContent = `${item.strength_percent}%`;
-      btn.appendChild(pctEl);
+      // Same row as a house: name and strength, a bar, and the reading when opened.
+      const tone = itemIsBad ? "weak" : percent == null ? "medium" : percent >= 40 ? "strong" : percent >= 20 ? "medium" : "weak";
+      wrap.className = `life-row life-match-row life-tone--${tone}`;
+      btn.className = "life-row__btn";
+      const main = document.createElement("span");
+      main.className = "life-row__main";
+      const top = document.createElement("span");
+      top.className = "life-row__top";
+      nameEl.className = "life-row__name";
+      nameEl.textContent = shownName;
+      top.appendChild(nameEl);
+      if (isTopList) {
+        const starEl = document.createElement("span");
+        starEl.className = "kundali-yog-btn__star";
+        starEl.textContent = " ★";
+        starEl.title = summaryLangHi() ? "शीर्ष 15 योगों में" : "Top 15 yoga";
+        nameEl.appendChild(starEl);
+      }
+      if (percent != null) {
+        pctEl = document.createElement("span");
+        pctEl.className = "life-row__pct";
+        pctEl.textContent = `${percent}%`;
+        top.appendChild(pctEl);
+      }
+      main.appendChild(top);
+      if (percent != null) {
+        const bottom = document.createElement("span");
+        bottom.className = "life-row__bottom";
+        const track = document.createElement("span");
+        track.className = "life-row__track";
+        const bar = document.createElement("span");
+        bar.className = "life-row__bar";
+        bar.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+        track.appendChild(bar);
+        bottom.appendChild(track);
+        main.appendChild(bottom);
+      }
+      const chevron = document.createElement("span");
+      chevron.className = "life-chevron";
+      btn.append(main, chevron);
     }
 
     const panel = document.createElement("div");
-    panel.className = "remedy-navatara-panel kundali-yog-panel";
+    panel.className = options.tiles
+      ? "remedy-navatara-panel life-match-panel kundali-yog-panel"
+      : "life-row__panel life-match-panel kundali-yog-panel";
+    panel.id = `life-match-${itemsKey}-${String(item.key || rows.length).replace(/[^a-z0-9_-]/gi, "")}`;
     panel.hidden = true;
+    btn.setAttribute("aria-controls", panel.id);
 
-    const descParts = [];
-    if (Array.isArray(item.desc_parts) && item.desc_parts.length) {
-      item.desc_parts.forEach((part) => {
-        const text = String(part || "").trim();
-        if (text) descParts.push(text);
-      });
-    } else if (item.desc || item.summary) {
-      descParts.push(String(item.desc || item.summary));
-    }
-    const panelLine = options.fullHindiPanel ? doshPanelText : chartText;
-    descParts.forEach((text) => {
+    // What it is, the rule, where it sits in this chart, and how strong it is.
+    if (item.desc || item.summary) {
       const desc = document.createElement("p");
-      desc.className = "kundali-yog-panel__summary";
-      desc.textContent = panelLine(text);
+      desc.className = "life-intro life-match-panel__desc";
+      desc.textContent = panelText(item.desc || item.summary).replace(/^(Desc|विवरण)\s*:\s*/i, "");
       panel.appendChild(desc);
-    });
-
+    }
     if (item.rule) {
       const rule = document.createElement("p");
       rule.className = "kundali-yog-panel__summary";
-      rule.textContent = options.fullHindiPanel ? doshPanelText(String(item.rule)) : String(item.rule);
+      rule.textContent = panelText(item.rule);
       panel.appendChild(rule);
     }
-
     if (item.chart) {
       const chart = document.createElement("p");
       chart.className = "kundali-yog-panel__meta";
-      chart.textContent = options.fullHindiPanel ? doshPanelText(String(item.chart)) : String(item.chart);
+      chart.textContent = panelText(item.chart);
       panel.appendChild(chart);
     }
-
     if (showYogaStrength && item.strength_text) {
       const strength = document.createElement("p");
       strength.className = "kundali-yog-panel__meta kundali-yog-panel__strength";
-      strength.textContent = options.fullHindiPanel
-        ? doshPanelText(String(item.strength_text))
-        : chartText(String(item.strength_text));
+      // "Yoga strength: 10% · Weak · 14.1°" -> "Yoga strength: 10% · 14.1°" (no Weak / Strong word).
+      const parts = panelText(item.strength_text).split(" · ");
+      strength.textContent = parts.length === 3 ? `${parts[0]} · ${parts[2]}` : parts.join(" · ");
       panel.appendChild(strength);
     }
-
     if (item.detail) {
       const detail = document.createElement("p");
       detail.className = "kundali-yog-panel__detail";
-      detail.textContent = options.fullHindiPanel
-        ? doshPanelText(String(item.detail))
-        : chartText(String(item.detail));
+      detail.textContent = panelText(item.detail);
       panel.appendChild(detail);
     }
-
     if (!panel.childNodes.length) {
       const empty = document.createElement("p");
       empty.className = "kundali-yog-panel__detail";
@@ -7817,35 +7853,118 @@ function renderKundaliMatchTilesFromPayload(payload, options) {
       panel.appendChild(empty);
     }
 
-    const lockAdverse =
-      Boolean(blurAdverseTiles) && contentLocked && itemIsBad;
-    if (lockAllPanels || lockAdverse) {
-      panel.classList.add("kundali-yog-panel--locked");
-      panel.querySelectorAll("p").forEach((el) => blurLockedTextElement(el));
-    }
-    if (lockAdverse || (lockAllPanels && itemIsBad)) {
-      blurMatchTileButtonLabel(btn);
-    }
+    // The remedy itself, below the reading.
+    const remedyBox = matchRemedyBlock(item.remedy);
+    if (remedyBox) panel.appendChild(remedyBox);
 
-    if (showRemedyHint) {
-      appendAdverseSheetRemedyHint(panel, {
-        kind: "dosh",
-        label: String(item.name || item.key || ariaItemKind || headingLabel).trim(),
-        dosh: String(item.key || item.name || "").trim()
-      });
-    }
-
+    const row = { wrap, btn, panel };
+    btn.addEventListener("click", () => {
+      setMatchRowOpen(row, panel.hidden);
+      syncMatchExpandAll(section, rows);
+    });
+    rows.push(row);
     wrap.append(btn, panel);
     listEl.appendChild(wrap);
   }
 
-  bindExclusiveTilePanels(listEl, tileToggle);
-  mountTilesExpandAll(headingEl, listEl, tileToggle);
+  mountMatchExpandAll(section, headingEl, rows);
+}
+
+function setMatchRowOpen(row, open) {
+  row.panel.hidden = !open;
+  row.btn.setAttribute("aria-expanded", open ? "true" : "false");
+  row.wrap.classList.toggle("life-row--open", open);
+  row.btn.classList.toggle("remedy-navatara-btn--active", open);
+}
+
+function syncMatchExpandAll(section, rows) {
+  const button = section && section.querySelector(".life-match-expand");
+  if (!button) return;
+  const allOpen = rows.length > 0 && rows.every((row) => !row.panel.hidden);
+  bindUiText(button, allOpen ? "tiles.collapseAll" : "tiles.expandAll");
+  button.setAttribute("aria-pressed", allOpen ? "true" : "false");
+}
+
+/** "Expand all" beside the Yogas / Doshas heading, like the houses list. */
+function mountMatchExpandAll(section, headingEl, rows) {
+  if (!section) return;
+  let button = section.querySelector(".life-match-expand");
+  if (!button) {
+    button = document.createElement("button");
+    button.type = "button";
+    button.className = "life-expand-all life-match-expand";
+    const bar = document.createElement("div");
+    bar.className = "life-match-head";
+    if (headingEl && headingEl.parentNode === section) {
+      section.insertBefore(bar, headingEl);
+      bar.appendChild(headingEl);
+    } else {
+      section.insertBefore(bar, section.firstChild);
+    }
+    bar.appendChild(button);
+  }
+  button.onclick = () => {
+    const open = !rows.every((row) => !row.panel.hidden);
+    rows.forEach((row) => setMatchRowOpen(row, open));
+    syncMatchExpandAll(section, rows);
+  };
+  syncMatchExpandAll(section, rows);
+}
+
+const MATCH_REMEDY_LABEL_KEYS = {
+  whom_to_worship: "remedy.col.worship",
+  day_to_fast: "remedy.col.fast",
+  mantra_to_chant: "remedy.col.mantra",
+  number_of_count_to_chant: "remedy.col.count",
+  how_to_do_mantra_chant: "remedy.col.how",
+  things_to_donate: "remedy.col.donate",
+  whom_to_respect_most: "remedy.col.respect",
+  feed_to_animal: "remedy.col.feed",
+  what_to_wear_in_finger: "remedy.col.gem"
+};
+
+/** A dosha's remedy (worship, fast, mantra, count, how to chant…) as label and value lines. */
+function matchRemedyBlock(remedy) {
+  if (!remedy || typeof remedy !== "object") return null;
+  const I18N = window.SaptarishiI18n;
+  const columns = (SAPTARISHI_CONSTANTS.PLANET_REMEDY_COLUMNS || []).filter((col) => col.key !== "planet");
+  const list = document.createElement("dl");
+  list.className = "life-match-remedy__list";
+  columns.forEach((col) => {
+    const raw = remedy[col.key];
+    if (raw == null || raw === "") return;
+    let value;
+    if (typeof raw === "number") value = raw.toLocaleString("en-IN");
+    else {
+      value = String(raw).trim();
+      if (col.key !== "mantra_to_chant" && I18N && typeof I18N.remedyText === "function") {
+        value = I18N.remedyText(value) || value;
+      }
+    }
+    if (!value) return;
+    const term = document.createElement("dt");
+    term.className = "life-match-remedy__label";
+    const labelKey = MATCH_REMEDY_LABEL_KEYS[col.key];
+    if (labelKey) bindUiText(term, labelKey);
+    else term.textContent = col.header;
+    const desc = document.createElement("dd");
+    desc.className = "life-match-remedy__value";
+    desc.textContent = value.replace(/\*\*/g, "");
+    list.append(term, desc);
+  });
+  if (!list.childNodes.length) return null;
+  const box = document.createElement("div");
+  box.className = "life-match-remedy";
+  const heading = document.createElement("p");
+  heading.className = "life-match-remedy__title";
+  bindUiText(heading, "life.remedy");
+  box.append(heading, list);
+  return box;
 }
 
 /** Render yoga tiles from ``kundali_yog``. */
 function renderKundaliYogasFromPayload(payload) {
-  renderKundaliMatchTilesFromPayload(payload, {
+  renderKundaliMatchRowsFromPayload(payload, {
     sectionId: "kundali-yog-section",
     headingId: "kundali-yog-heading",
     summaryId: "kundali-yog-summary",
@@ -7858,15 +7977,15 @@ function renderKundaliYogasFromPayload(payload) {
     emptyDetail: uiText("kundali.yogaEmpty"),
     ariaItemKind: "Yoga",
     isBadItem: (item) => String(item?.nature || "good").toLowerCase() === "bad",
-    blurAdverseTiles: true,
     showYogaStrength: true,
-    fullHindiPanel: true
+    fullHindiPanel: true,
+    tiles: true
   });
 }
 
-/** Render dosha tiles from ``kundali_dosh`` (same design as yogas; names in red). */
+/** Render dosha tiles from ``kundali_dosh`` (same design as yogas, in red, with their remedy). */
 function renderKundaliDoshasFromPayload(payload) {
-  renderKundaliMatchTilesFromPayload(payload, {
+  renderKundaliMatchRowsFromPayload(payload, {
     sectionId: "kundali-dosh-section",
     headingId: "kundali-dosh-heading",
     summaryId: "kundali-dosh-summary",
@@ -7879,12 +7998,10 @@ function renderKundaliDoshasFromPayload(payload) {
     emptyDetail: uiText("kundali.doshEmpty"),
     ariaItemKind: "Dosha",
     buttonClassName: "remedy-navatara-btn--dosh",
-    blurPanelText: true,
-    blurAdverseTiles: true,
-    showRemedyHint: true,
     showYogaStrength: true,
     sortByStrength: false,
-    fullHindiPanel: true
+    fullHindiPanel: true,
+    tiles: true
   });
 }
 
@@ -7893,8 +8010,43 @@ function shouldSaveBirthDetails() {
   return !saveBirth || saveBirth.checked;
 }
 
+/**
+ * The saved birth now in the form ({ name, date, owner_id }), from Open birth details or the last
+ * saved load. Saving it again under a new name, on the same date, renames it instead of adding one.
+ */
+let loadedSavedBirth = null;
+
+function rememberLoadedSavedBirth(view) {
+  const name = String(view?.name || "").trim();
+  const date = String(view?.date || "").trim();
+  loadedSavedBirth = name && date ? { name, date, owner_id: String(view?.owner_id || "").trim() } : null;
+  syncSaveBirthRenameNote();
+}
+
+/** The saved birth this submit renames, or null. */
+function savedBirthRenameTarget() {
+  if (!loadedSavedBirth || !shouldSaveBirthDetails()) return null;
+  const name = String(birthName?.value || "").trim();
+  if (!name || name.toLowerCase() === loadedSavedBirth.name.toLowerCase()) return null;
+  if (String(birthDate?.value || "").trim() !== loadedSavedBirth.date) return null;
+  return loadedSavedBirth;
+}
+
+function syncSaveBirthRenameNote() {
+  const note = document.getElementById("save-birth-rename");
+  if (!note) return;
+  const target = kundaliMode === "new" ? savedBirthRenameTarget() : null;
+  note.hidden = !target;
+  if (target) {
+    bindUiFmt(note, "form.saveRename", {
+      name: String(birthName?.value || "").trim(),
+      old: target.name
+    });
+  }
+}
+
 /** Build query string for GET /api/kundali from form fields. */
-function buildKundaliApiQueryParams(date, time, place, name, saveBirthDetails) {
+function buildKundaliApiQueryParams(date, time, place, name, saveBirthDetails, rename) {
   const params = {
     date,
     time,
@@ -7903,12 +8055,16 @@ function buildKundaliApiQueryParams(date, time, place, name, saveBirthDetails) {
     save: saveBirthDetails === false ? "0" : "1"
   };
   if (name) params.name = name;
+  if (rename?.name && saveBirthDetails !== false) {
+    params.rename_from = rename.name;
+    if (rename.owner_id) params.rename_owner = rename.owner_id;
+  }
   return new URLSearchParams(params);
 }
 
 /** Call Flask /api/kundali and return parsed JSON. */
-async function fetchKundaliJsonFromApi(date, time, place, name, saveBirthDetails) {
-  const params = buildKundaliApiQueryParams(date, time, place, name, saveBirthDetails);
+async function fetchKundaliJsonFromApi(date, time, place, name, saveBirthDetails, rename) {
+  const params = buildKundaliApiQueryParams(date, time, place, name, saveBirthDetails, rename);
   const path = `${C.API_KUNDALI_PATH}?${params}`;
   if (typeof SaptarishiAuth !== "undefined") {
     if (SaptarishiAuth.fetchKundali) {
@@ -7989,14 +8145,70 @@ function skipActiveBirthOpen() {
   return params.get("compare") === "1" || params.get("mode") === "new";
 }
 
+/**
+ * Page open (e.g. "Full Kundali" in the menu): stay on the birth entry
+ * page. The active birth is filled in, but the kundali is made only when
+ * the user clicks Show or picks a saved birth.
+ */
 function openActiveKundaliBirth() {
   if (skipActiveBirthOpen() || !form || !CU || !CU.applyActiveBirthToForm) return;
   if (!CU.applyActiveBirthToForm(form)) return;
+  if (CU.getActiveBirth) rememberLoadedSavedBirth(CU.getActiveBirth());
   setKundaliMode("new");
-  if (saveBirth) saveBirth.checked = false;
-  form.dataset.activeReplay = "1";
-  if (form.requestSubmit) form.requestSubmit();
-  else form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+  if (saveBirth) saveBirth.checked = true;
+}
+
+/** After a load: a saved birth (or the one just renamed) is the one a later rename starts from. */
+function noteLoadedSavedBirth(name, saved, rename) {
+  if (!saved || !name) return;
+  rememberLoadedSavedBirth({
+    name,
+    date: birthDate?.value || "",
+    owner_id: rename ? rename.owner_id : ""
+  });
+}
+
+/** Same URLs and same width rule as the letterhead in styles.css. */
+const KUNDALI_SHEET_PHONE_QUERY = "screen and (max-width: 720px), screen and (max-device-width: 720px)";
+const KUNDALI_SHEET_IMAGES = {
+  wide: [
+    "../images/kundali_content_bg.webp?v=1",
+    "../images/kundali_border_left.png?v=378",
+    "../images/kundali_border_right.png?v=378",
+    "../images/kundali_border_bottom_fit.png?v=437"
+  ],
+  phone: [
+    "../images/kundali_content_bg_phone.webp?v=1",
+    "../images/kundali_border_left_fit.png?v=429",
+    "../images/kundali_border_right_fit.png?v=429",
+    "../images/kundali_border_bottom_fit.png?v=437"
+  ]
+};
+const KUNDALI_SHEET_MAX_WAIT_MS = 4000;
+/** Loaded images by URL. Holding them keeps them decoded for the CSS background. */
+const kundaliSheetImages = new Map();
+
+/** Load the letterhead, so it does not wipe in behind a chart already on screen. Never rejects. */
+function loadKundaliSheet() {
+  const urls = KUNDALI_SHEET_IMAGES[window.matchMedia(KUNDALI_SHEET_PHONE_QUERY).matches ? "phone" : "wide"];
+  const loads = urls.map((url) => {
+    let entry = kundaliSheetImages.get(url);
+    if (!entry) {
+      const img = new Image();
+      img.src = url;
+      entry = { img, ready: img.decode().catch(() => kundaliSheetImages.delete(url)) };
+      kundaliSheetImages.set(url, entry);
+    }
+    return entry.ready;
+  });
+  const timeout = new Promise((resolve) => window.setTimeout(resolve, KUNDALI_SHEET_MAX_WAIT_MS));
+  return Promise.race([Promise.all(loads), timeout]);
+}
+
+/** The kundali JSON, once the sheet it is drawn on is also ready. */
+async function fetchKundaliWithSheet(...args) {
+  const [payload] = await Promise.all([fetchKundaliJsonFromApi(...args), loadKundaliSheet()]);
+  return payload;
 }
 
 /** Form submit: fetch kundali JSON and render all tables. */
@@ -8007,6 +8219,7 @@ async function handleBirthFormSubmit(event) {
   const place = getBirthPlaceFromKundaliForm();
   const name = birthName ? String(birthName.value || "").trim() : "";
   const saveBirthDetails = replaying ? false : shouldSaveBirthDetails();
+  const rename = replaying ? null : savedBirthRenameTarget();
   const validationError = validateBirthForm(place);
   if (validationError) {
     showStatusMessage(validationError, true);
@@ -8042,10 +8255,11 @@ async function handleBirthFormSubmit(event) {
     // Fetch the planet database and the kundali together; rendering needs both.
     const [, kundaliPayload] = await Promise.all([
       ensurePlanetDatabase(),
-      fetchKundaliJsonFromApi(birthDate.value, birthTime.value, place, name, saveBirthDetails)
+      fetchKundaliWithSheet(birthDate.value, birthTime.value, place, name, saveBirthDetails, rename)
     ]);
     renderKundaliResponseIntoPage(kundaliPayload);
     noteActiveBirthFromForm();
+    noteLoadedSavedBirth(name, saveBirthDetails, rename);
     refreshSavedKundaliDropdown();
   } catch (err) {
     const formatted = formatKundaliApiError(err);
@@ -8057,15 +8271,17 @@ async function handleBirthFormSubmit(event) {
           if (CU && CU.setBirthEntryHidden) CU.setBirthEntryHidden(true);
           showKundaliLoadingStatus();
           try {
-            const kundaliPayload = await fetchKundaliJsonFromApi(
+            const kundaliPayload = await fetchKundaliWithSheet(
               birthDate.value,
               birthTime.value,
               place,
               name,
-              saveBirthDetails
+              saveBirthDetails,
+              rename
             );
             renderKundaliResponseIntoPage(kundaliPayload);
             noteActiveBirthFromForm();
+            noteLoadedSavedBirth(name, saveBirthDetails, rename);
             refreshSavedKundaliDropdown();
             return;
           } catch (retryErr) {
@@ -8085,15 +8301,17 @@ async function handleBirthFormSubmit(event) {
         if (CU && CU.setBirthEntryHidden) CU.setBirthEntryHidden(true);
         showKundaliLoadingStatus();
         try {
-          const kundaliPayload = await fetchKundaliJsonFromApi(
+          const kundaliPayload = await fetchKundaliWithSheet(
             birthDate.value,
             birthTime.value,
             place,
             name,
-            saveBirthDetails
+            saveBirthDetails,
+            rename
           );
           renderKundaliResponseIntoPage(kundaliPayload);
           noteActiveBirthFromForm();
+          noteLoadedSavedBirth(name, saveBirthDetails, rename);
           refreshSavedKundaliDropdown();
           return;
         } catch (retryErr) {
@@ -8234,6 +8452,7 @@ function renderSavedKundaliList(views) {
     savedKundaliList.appendChild(empty);
     return;
   }
+  const entries = [];
   filtered.forEach((view, index) => {
     const key = birthViewSelectKey(view);
     if (!key) return;
@@ -8281,8 +8500,10 @@ function renderSavedKundaliList(views) {
     } else {
       row.classList.add("birth-open-list__row--readonly");
     }
-    savedKundaliList.appendChild(row);
+    entries.push({ view, row });
   });
+  if (CU && CU.appendBirthRows) CU.appendBirthRows(savedKundaliList, entries, savedKundaliSearch?.value);
+  else entries.forEach((entry) => savedKundaliList.appendChild(entry.row));
 }
 
 function pickSavedKundali(key) {
@@ -8387,6 +8608,7 @@ function applySavedKundaliSelection() {
     },
     view
   );
+  rememberLoadedSavedBirth(view);
 }
 
 function setKundaliMode(mode) {
@@ -8404,6 +8626,7 @@ function setKundaliMode(mode) {
   if (!isOpen) setOpenKundaliListLoading(false);
   if (newKundaliFields) newKundaliFields.hidden = isOpen;
   if (saveBirth && !isOpen) saveBirth.checked = true;
+  syncSaveBirthRenameNote();
   if (isOpen) {
     loadOpenKundaliBirthViews();
     if (savedKundaliSearch && currentSavedKundaliViews().length >= 8) {
@@ -8499,6 +8722,7 @@ function requestNativeKundaliPrint(title) {
 }
 
 function downloadKundaliPdf() {
+  if (window.SaptarishiLifeAreas) window.SaptarishiLifeAreas.preparePrint();
   const previousTitle = document.title;
   const title = kundaliPdfTitle();
   document.title = title;
@@ -8527,6 +8751,10 @@ if (document.getElementById("birth-form")) {
     );
     ensureKundaliQaUi().catch(() => {});
   }
+  [birthName, birthDate, saveBirth].forEach((field) => {
+    field?.addEventListener("input", syncSaveBirthRenameNote);
+    field?.addEventListener("change", syncSaveBirthRenameNote);
+  });
   if (tabOpenKundali) {
     tabOpenKundali.addEventListener("click", () => setKundaliMode("open"));
   }
@@ -8547,6 +8775,10 @@ if (document.getElementById("birth-form")) {
   const downloadPdfBtn = document.getElementById("kundali-download-pdf");
   if (downloadPdfBtn) {
     downloadPdfBtn.addEventListener("click", downloadKundaliPdf);
+  }
+  // kundali.js also runs on other pages; only the kundali page has the sheet.
+  if (document.body.classList.contains("kundali-page")) {
+    window.addEventListener("load", () => loadKundaliSheet(), { once: true });
   }
   setKundaliMode("new");
   refreshKundaliSavedViews();

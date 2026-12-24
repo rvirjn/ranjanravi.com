@@ -1,10 +1,10 @@
 /*
- * Copyright © 2018-2026 ranjanravi.com. All rights reserved.
+ * Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
  * Saptarishi — shared layout, colors, and spacing (single source of truth)
  * Edit variables here to change look across all pages.
  */
 
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Cinzel+Decorative:wght@900&family=Noto+Sans:wght@500;700&family=Noto+Sans+Devanagari:wght@500;600&display=swap");
 
 :root {
   /* Page background — light yellow */
@@ -72,6 +72,15 @@
    Form controls otherwise stay at the browser's 13px and do not follow the page. */
 html {
   font-size: 125%;
+  /* Always keep room for the scrollbar, so a short page and a long page are centred
+     at the same place and nothing moves sideways between them. */
+  scrollbar-gutter: stable;
+}
+
+/* base.js sets page-booting; common.js removes it once the header, language and birth
+   form are in place, so the half-built page never shows between two pages. */
+html.page-booting body {
+  visibility: hidden;
 }
 
 body.saptarishi-page :where(input, select, textarea, button) {
@@ -101,6 +110,23 @@ body.saptarishi-page {
       transparent 55%
     );
   background-attachment: fixed;
+}
+
+/* One width for every page: header, sticky menu, main card and footer all fill the body's
+   content box. Do not set a different width or body gutter for a single page or state,
+   or the page jumps on navigation. On a phone they run edge to edge, on every page. */
+@media screen and (max-width: 720px), screen and (max-device-width: 720px) {
+  body.saptarishi-page {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  body.saptarishi-page .site-header,
+  body.saptarishi-page .site-footer,
+  body.saptarishi-page #saptarishi.main-shell {
+    border-left: 0;
+    border-right: 0;
+  }
 }
 
 /* Main shell: centered column (page gutters from body padding) */
@@ -416,6 +442,64 @@ body.saptarishi-page {
   border-bottom: 0;
 }
 
+/* Admin: births grouped under each account name, birth count in brackets */
+.birth-open-group {
+  border-bottom: 1px solid rgba(61, 42, 20, 0.18);
+}
+
+.birth-open-group:last-child {
+  border-bottom: 0;
+}
+
+.birth-open-group__head {
+  padding: 0.5rem 0.95rem 0.4rem;
+  background: #f6ecd2;
+  color: var(--color-heading);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.birth-open-group__count {
+  color: #8b6914;
+  font-weight: 600;
+}
+
+.birth-open-group__drafts {
+  color: #a4471c;
+  font-weight: 600;
+}
+
+/* Admin: a birth refused for want of money and not paid since. */
+.birth-open-list__row--draft .birth-open-list__text {
+  opacity: 0.7;
+}
+
+.birth-open-list__draft {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.45rem;
+  border-radius: 999px;
+  border: 1px dashed #a4471c;
+  color: #a4471c;
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  cursor: help;
+}
+
+.birth-open-group--none .birth-open-group__head {
+  background: transparent;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.birth-open-group .birth-open-list__row:last-child {
+  border-bottom: 0;
+}
+
 .birth-open-list__row--readonly {
   grid-template-columns: minmax(0, 1fr);
   padding-right: 0;
@@ -591,6 +675,18 @@ body.saptarishi-page {
   align-items: start;
 }
 
+/* Save sits on its own line just under the place box, starting at the
+   box's left edge (past the icon column), not beside the Show button. */
+.search-form.kundali-form.kundali-form--chooser .form-field--save {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  justify-content: flex-start;
+  align-items: flex-start;
+  padding-left: calc(1.55rem + 0.7rem);
+}
+
 .kundali-form--chooser .birth-icon-row > svg,
 .kundali-form--chooser #birth-name-wrap > svg {
   width: 1.35rem;
@@ -672,6 +768,18 @@ body.saptarishi-page {
 .search-form.kundali-form .birth-place-box.birth-box--placeholder strong {
   color: inherit;
   font-weight: inherit;
+}
+
+/* The birth form is the same on Kundali, Remedy, Muhurta and Prediction, whatever the
+   text size and font of the page around it. */
+body.saptarishi-page #saptarishi .kundali-form,
+body.saptarishi-page #saptarishi .kundali-form :is(button, input, select),
+body.saptarishi-page #saptarishi .kundali-tabs__item {
+  font-family: "Noto Sans Devanagari", "Segoe UI", system-ui, sans-serif;
+}
+
+body.saptarishi-page #saptarishi .kundali-form .birth-box {
+  font-size: 1rem;
 }
 
 .birth-box strong,
@@ -1264,6 +1372,18 @@ body.birth-overlay-open {
   user-select: none;
 }
 
+.save-birth-rename {
+  max-width: 16rem;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+.save-birth-rename[hidden] {
+  display: none;
+}
+
 .search-form .save-birth-label input[type="checkbox"],
 .save-birth-label input[type="checkbox"] {
   width: 1rem;
@@ -1317,20 +1437,44 @@ body.birth-overlay-open {
   min-height: 2.75rem;
 }
 
+/* Same size as the school app's loader: 28 px across, 3 px dots on a 12 px circle. */
 .status-loader {
   position: relative;
   flex-shrink: 0;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 28px;
+  height: 28px;
 }
 
+/* Loading ring: 8 small dots fading round a circle and turning, as in the school app.
+   The circle is in em of the ring's own font-size (= its width), so one rule fits every
+   size; --dot-size is the dot, --dot-rgb its colour as r, g, b. */
 .status-loader__ring {
+  --dot-rgb: 139, 105, 20;
   position: absolute;
   inset: 0;
-  border: 3px solid rgba(139, 105, 20, 0.2);
-  border-top-color: var(--color-primary);
+  font-size: 28px;
+  animation: status-loader-spin 0.8s linear infinite;
+}
+
+.status-loader__ring::before,
+.lang-switch__spin::before {
+  content: "";
+  --dot-size: 3px;
+  position: absolute;
+  left: calc(50% - var(--dot-size) / 2);
+  top: calc(0.0714em - var(--dot-size) / 2);
+  width: var(--dot-size);
+  height: var(--dot-size);
   border-radius: 50%;
-  animation: status-loader-spin 0.85s linear infinite;
+  background: rgba(var(--dot-rgb), 1);
+  box-shadow:
+    0.303em 0.1255em 0 rgba(var(--dot-rgb), 0.85),
+    0.4286em 0.4286em 0 rgba(var(--dot-rgb), 0.7),
+    0.303em 0.7317em 0 rgba(var(--dot-rgb), 0.55),
+    0 0.857em 0 rgba(var(--dot-rgb), 0.4),
+    -0.303em 0.7317em 0 rgba(var(--dot-rgb), 0.3),
+    -0.4286em 0.4286em 0 rgba(var(--dot-rgb), 0.2),
+    -0.303em 0.1255em 0 rgba(var(--dot-rgb), 0.12);
 }
 
 .status-loader__seconds {
@@ -1339,23 +1483,23 @@ body.birth-overlay-open {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.7rem;
+  font-size: 11px;
   font-weight: 700;
   color: var(--color-primary);
   line-height: 1;
 }
 
 .status-loader--inline {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 20px;
+  height: 20px;
 }
 
 .status-loader--inline .status-loader__ring {
-  border-width: 2px;
+  font-size: 20px;
 }
 
 .status-loader--inline .status-loader__seconds {
-  font-size: 0.52rem;
+  font-size: 9px;
 }
 
 @keyframes status-loader-spin {
@@ -2029,9 +2173,72 @@ tbody tr:last-child td {
 
 .kundali-qa-popover {
   position: fixed;
+  display: flex;
+  flex-direction: column;
   margin: 0;
-  max-width: min(52rem, calc(100vw - 2rem));
+  padding: 0.6rem 0.7rem 0.65rem 0.85rem;
+  width: max-content;
+  max-width: min(24rem, calc(100vw - 1rem));
+  max-height: min(55vh, 22rem);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+}
+
+.kundali-qa-popover[hidden] {
+  display: none;
+}
+
+.kundali-qa-popover__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+}
+
+.kundali-qa-popover__head .kundali-qa-popover__question {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.kundali-qa-popover__close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.25rem -0.3rem 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-heading, #1e3a5f);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.kundali-qa-popover__close:hover,
+.kundali-qa-popover__close:focus-visible {
+  background: color-mix(in srgb, var(--color-accent, #c9a227) 18%, #fffef8);
+}
+
+.kundali-qa-popover .kundali-qa-popover__question {
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.kundali-qa-popover .kundali-qa-popover__answer {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.25rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.kundali-qa-popover .kundali-qa-popover__answer p {
+  margin-bottom: 0.5rem;
 }
 
 .planet-active-dasha-info-panel__question,
@@ -2154,488 +2361,628 @@ tbody tr:last-child td {
   pointer-events: none;
 }
 
+/* ---------- Your Dasha (parchment): date picker, life ribbon, today card ---------- */
+
+
 .dasha-life {
   width: 100%;
-  overflow: visible;
+  font-family: "Noto Sans Devanagari", var(--font-ui, system-ui), sans-serif;
+  color: #2b1d0e;
 }
 
-.dasha-age {
-  margin: 0 0 0.85rem;
+.dasha-pick {
+  background: #fffaf0;
+  border: 1px solid #e6cf9a;
+  border-radius: 14px;
+  padding: 12px;
 }
 
-.dasha-age__tool,
-.dasha-age__step {
-  padding: 0.2rem 0.55rem;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--color-primary, #8b6914);
-  background: #fffef5;
-  border: 1px solid #b8952a;
-  border-radius: 0.28rem;
+.dasha-pick__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dasha-life .dasha-pick__step {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e6cf9a;
+  border-radius: 22px;
+  background: #fff;
+  color: #5a400a;
   cursor: pointer;
 }
 
-.dasha-age__step {
-  flex: 0 0 auto;
-  min-width: 1.25rem;
-  min-height: 1.3rem;
-  font-size: 0.85rem;
-  line-height: 1;
+.dasha-life .dasha-pick__step svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
 }
 
-.dasha-age__tool:disabled,
-.dasha-age__step:disabled {
+.dasha-life .dasha-pick__step:disabled {
   opacity: 0.4;
   cursor: default;
 }
 
-.dasha-age__line {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0.35rem 0.4rem 0.45rem;
-}
-
-.dasha-age__track {
-  position: relative;
+.dasha-pick__title {
   flex: 1 1 auto;
   min-width: 0;
-  height: 2.4rem;
-  margin: 0;
-  background: #fffef5;
-  border: 1.5px solid #b8952a;
-  border-radius: 0.4rem;
+  text-align: center;
+}
+
+.dasha-pick__month {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.dasha-pick__age {
+  font-size: 11px;
+  color: #6b5838;
+}
+
+.dasha-pick__week {
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.dasha-life .dasha-pick__day {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: var(--dasha-soft, #fdf6e3);
+  color: var(--dasha-color, #2b1d0e);
+  font: inherit;
   cursor: pointer;
 }
 
-.dasha-age__fill {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 0.28rem;
-  z-index: 1;
+.dasha-life .dasha-pick__day.is-today:not(.is-on) {
+  box-shadow: inset 0 0 0 1px var(--dasha-color, #8b6914);
 }
 
-.dasha-age__seg {
-  --planet-strength: 0.72;
+.dasha-life .dasha-pick__day.is-on {
+  background: var(--dasha-color, #8b6914);
+  color: #fff;
+}
+
+.dasha-life .dasha-pick__day:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.dasha-pick__wd {
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.dasha-pick__dn {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.dasha-pick__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.dasha-life .dasha-pick__calendar {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: #7a5a12;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.3;
+  font-family: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.dasha-life .dasha-pick__calendar:hover {
+  color: #5a400a;
+}
+
+.dasha-life .dasha-pick__now {
+  min-height: 28px;
+  padding: 3px 12px;
+  border: 1px solid #8b6914;
+  border-radius: 14px;
+  background: #fff;
+  color: #8b6914;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.2;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.dasha-life .dasha-pick__now.is-live {
+  border-color: #2e7d32;
+  background: #2e7d32;
+  color: #fff;
+  cursor: default;
+}
+
+.dasha-life .dasha-pick__now.is-live:disabled {
+  opacity: 1;
+}
+
+.dasha-life .dasha-pick__input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.dasha-life .dasha-pick__input[hidden] {
+  display: none;
+}
+
+/* Life ribbon */
+.dasha-ribbon {
+  margin-top: 18px;
+}
+
+.dasha-ribbon__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+#saptarishi .dasha-ribbon__title,
+.dasha-ribbon__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #8b6914;
+}
+
+.dasha-ribbon__span {
+  font-size: 11px;
+  color: #6b5838;
+  white-space: nowrap;
+}
+
+.dasha-ribbon__stage {
+  position: relative;
+  margin-top: 24px;
+}
+
+.dasha-ribbon__you {
+  position: absolute;
+  top: -20px;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--dasha-color, #8b6914);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.dasha-ribbon__bar {
+  display: flex;
+  height: 34px;
+  overflow: hidden;
+  border: 1px solid #c9a55a;
+  border-radius: 8px;
+}
+
+.dasha-life .dasha-ribbon__seg {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-right: 1px solid #fffaf0;
+  background: var(--dasha-soft, #efe3c8);
+  color: var(--dasha-color, #4a3a20);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dasha-life .dasha-ribbon__seg:last-child {
+  border-right: 0;
+}
+
+.dasha-life .dasha-ribbon__seg[data-state="past"] {
+  background: var(--dasha-past, #cbb89a);
+}
+
+.dasha-life .dasha-ribbon__seg[data-state="now"] {
+  background: var(--dasha-color, #8b6914);
+  color: #fff;
+}
+
+.dasha-ribbon__needle {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 3px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--dasha-color, #8b6914);
+  pointer-events: none;
+}
+
+.dasha-ribbon__ticks {
+  position: relative;
+  height: 14px;
+  margin-top: 6px;
+  font-size: 10px;
+  color: #6b5838;
+}
+
+.dasha-ribbon__tick {
   position: absolute;
   top: 0;
-  bottom: 0;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-right: 1px solid rgba(92, 79, 26, 0.25);
-}
-
-.dasha-age__seg--last {
-  border-right: none;
-}
-
-.dasha-age__seg em {
-  font-style: normal;
-  font-size: 0.62rem;
-  font-weight: 700;
-  white-space: nowrap;
-  color: var(--color-heading, #1f1806);
-  pointer-events: none;
-}
-
-.dasha-age__seg--high,
-.dasha-age__seg--own,
-.dasha-age__seg--friend {
-  background: rgba(
-    var(--planet-color-green-rgb, 46, 125, 50),
-    calc(0.28 + var(--planet-strength, 0.72) * 0.45)
-  );
-}
-
-.dasha-age__seg--low,
-.dasha-age__seg--enemy {
-  background: rgba(
-    var(--planet-color-red-rgb, 183, 28, 28),
-    calc(0.22 + var(--planet-strength, 0.72) * 0.4)
-  );
-}
-
-.dasha-age__ticks {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: 1.15rem;
-  pointer-events: none;
-}
-
-.dasha-age__tick {
-  position: absolute;
-  bottom: 0.12rem;
   transform: translateX(-50%);
-  font-size: 0.68rem;
-  color: var(--color-text-muted, #5c4f1a);
+  white-space: nowrap;
 }
 
-.dasha-age__tick--start {
+.dasha-ribbon__tick.is-first {
   transform: none;
-  font-weight: 700;
-  color: var(--color-primary, #8b6914);
 }
 
-.dasha-age__tick--end {
+.dasha-ribbon__tick.is-last {
   transform: translateX(-100%);
 }
 
-.dasha-age__needle {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: #5c4f1a;
-  pointer-events: none;
-  z-index: 2;
+/* Today card: parchment, each dasha nested inside the one above it */
+.dasha-card {
+  margin-top: 18px;
+  color: #2b1d0e;
 }
 
-.dasha-age__needle::before {
-  content: "";
-  position: absolute;
-  top: -0.22rem;
-  left: 50%;
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 50%;
-  background: #c9a227;
-  border: 2px solid #5c4f1a;
-  transform: translateX(-50%);
+.dasha-card__empty {
+  margin: 0;
+  font-size: 14px;
 }
 
-.dasha-age__you {
-  position: absolute;
-  top: auto;
-  bottom: -0.45rem;
-  width: 0;
-  height: 0;
-  margin-left: -0.28rem;
-  border-left: 0.28rem solid transparent;
-  border-right: 0.28rem solid transparent;
-  border-bottom: 0.4rem solid #8b6914;
-  pointer-events: none;
-  z-index: 3;
-}
-
-.dasha-age__years-row {
+.dasha-nest {
   display: flex;
   align-items: center;
-  gap: 0.22rem;
-  margin: 0.45rem 0.4rem 0.4rem;
+  gap: 12px;
 }
 
-.dasha-age__years-label,
-.dasha-age__row-label {
-  flex: 0 0 auto;
-  min-width: 3.2rem;
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: var(--color-primary, #8b6914);
+.dasha-nest__art {
+  flex: 0 0 160px;
+  width: 160px;
+  height: 160px;
 }
 
-.dasha-age__years {
-  display: flex;
-  gap: 0.12rem;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  padding: 0.06rem 0 0.16rem;
-  scrollbar-width: thin;
+.dasha-nest__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.dasha-year,
-.dasha-month,
-.dasha-day {
-  --planet-strength: 0.72;
-  flex: 0 0 auto;
-  padding: 0.06rem 0.14rem;
-  font: inherit;
-  font-weight: 700;
-  color: var(--color-heading, #1f1806);
-  background: #fffef5;
-  border: 1px solid #b8952a;
-  border-radius: 0.18rem;
-  cursor: pointer;
-  scroll-snap-align: center;
+.dasha-nest__mark {
+  font-family: "Noto Sans Devanagari", "Segoe UI", sans-serif;
 }
 
-.dasha-year {
-  min-width: 1.3rem;
-  min-height: 1.3rem;
-  font-size: 0.68rem;
-}
-
-.dasha-year--cal {
-  min-width: 2.45rem;
-  padding: 0.06rem 0.22rem;
-  white-space: nowrap;
-}
-
-.dasha-year.is-on,
-.dasha-month.is-on,
-.dasha-day.is-on {
-  box-shadow: inset 0 0 0 2px #5c4f1a;
-}
-
-.dasha-year.is-live {
-  box-shadow: inset 0 -3px 0 #8b6914;
-}
-
-.dasha-year.is-on.is-live {
-  box-shadow: inset 0 0 0 2px #5c4f1a, inset 0 -3px 0 #8b6914;
-}
-
-.dasha-age__months,
-.dasha-age__days {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.12rem;
-  margin: 0 0.4rem 0.3rem;
-}
-
-.dasha-age__months .dasha-age__tool {
-  margin-left: auto;
-  min-height: 1.3rem;
-  padding: 0.06rem 0.4rem;
-  font-size: 0.62rem;
-}
-
-.dasha-month {
-  min-width: 1.55rem;
-  min-height: 1.3rem;
-  font-size: 0.62rem;
-}
-
-.dasha-day {
-  min-width: 1.3rem;
-  min-height: 1.3rem;
-  font-size: 0.62rem;
-}
-
-.dasha-day[hidden] {
-  display: none;
-}
-
-.dasha-age__hint,
-.dasha-age__empty {
-  margin: 0.65rem 0.4rem 0;
-  font-size: 0.88rem;
-  color: var(--color-text-muted, #5c4f1a);
-}
-
-.dasha-life__stack {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-top: 0.85rem;
-  max-width: 36rem;
-  overflow: visible;
-}
-
-.dasha-path {
-  --planet-strength: 0.72;
-  position: relative;
-  box-sizing: border-box;
-  padding: 0.4rem 0.55rem 0.45rem 0.45rem;
-  background: #fffef5;
-  border: 1.5px solid #b8952a;
-  border-radius: var(--radius-sm);
-}
-
-.dasha-path__main {
+.dasha-nest__list {
+  flex: 1 1 auto;
   min-width: 0;
 }
 
-.dasha-path__nest {
-  margin-top: 0.35rem;
+.dasha-nest__when {
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: #7a5a12;
 }
 
-.dasha-path__nest:empty {
-  display: none;
-  margin: 0;
-}
-
-.dasha-path__btn {
-  width: 100%;
+.dasha-nest__row {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem 0.55rem;
-  padding: 0.12rem 0.15rem 0.2rem;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: none;
-  border-radius: 0.2rem;
-  cursor: pointer;
+  column-gap: 6px;
+  line-height: 1.15;
 }
 
-.dasha-path__btn:disabled {
-  cursor: default;
+.dasha-nest__arrow {
+  margin-right: 2px;
+  color: #c9a55a;
 }
 
-.dasha-path__level {
-  font-size: 0.72rem;
-  letter-spacing: 0.03em;
-  color: var(--color-text-muted, #5c4f1a);
+.dasha-nest__planet {
+  font-family: "Tiro Devanagari Hindi", Georgia, serif;
 }
 
-.dasha-path__planet {
-  font-family: var(--font-display);
-  font-size: 1rem;
+.dasha-nest__level {
+  font-size: 10px;
+  color: #6b5838;
+}
+
+.dasha-nest__row--0 .dasha-nest__planet { font-size: 28px; }
+.dasha-nest__row--1 { padding-left: 12px; }
+.dasha-nest__row--1 .dasha-nest__arrow { font-size: 19px; }
+.dasha-nest__row--1 .dasha-nest__planet { font-size: 23px; }
+.dasha-nest__row--2 { padding-left: 24px; }
+.dasha-nest__row--2 .dasha-nest__arrow { font-size: 15px; }
+.dasha-nest__row--2 .dasha-nest__planet { font-size: 19px; }
+.dasha-nest__row--3 { padding-left: 36px; }
+.dasha-nest__row--3 .dasha-nest__arrow { font-size: 12px; }
+.dasha-nest__row--3 .dasha-nest__planet { font-size: 16px; }
+.dasha-nest__row--4 { padding-left: 48px; }
+.dasha-nest__row--4 .dasha-nest__arrow { font-size: 10px; }
+.dasha-nest__row--4 .dasha-nest__planet { font-size: 14px; }
+
+.dasha-nest__note {
+  max-width: 420px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #6b5838;
+  text-align: center;
+}
+
+.dasha-card__gist {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f5d98f;
+  color: #3d0f0b;
+}
+
+.dasha-card__gist-label {
+  font-size: 13px;
   font-weight: 700;
-  color: var(--color-heading, #1f1806);
+  color: #8b6914;
 }
 
-.dasha-path__range {
-  font-size: 0.78rem;
-  color: var(--color-text-muted, #5c4f1a);
+.dasha-card__gist-text {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
 }
 
-.dasha-path.is-expanded {
-  z-index: 5;
+/* Level cards: each in its own planet's colour (applyDashaBoxColors in js/kundali.js sets --bx-*). */
+.dasha-box {
+  margin-top: 0;
+  padding: 10px;
+  border: 1.5px solid var(--bx-edge);
+  border-radius: 12px;
+  background: var(--bx-bg);
+  color: var(--bx-fg);
 }
 
-.dasha-path__houses {
-  position: absolute;
-  left: calc(100% + 1rem);
-  top: 0;
-  z-index: 8;
+.dasha-card > .dasha-box {
+  margin-top: 12px;
+}
+
+.dasha-box--0 {
+  padding: 14px;
+  border-radius: 16px;
+}
+
+.dasha-box--1 {
+  border-radius: 14px;
+}
+
+.dasha-box--3 {
+  border-radius: 10px;
+}
+
+.dasha-box--4 {
+  border-radius: 8px;
+}
+
+.dasha-box__head {
   display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  gap: 0.35rem;
-  margin-left: 0;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
 }
 
-.dasha-path__houses[hidden] {
-  display: none;
+.dasha-box__role {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--bx-muted);
 }
 
-.dasha-path__houses .house-planets-tile-btn,
-.dasha-path__house-tile {
-  isolation: isolate;
-  flex: 0 0 auto;
-  width: 6.75rem;
-  height: auto;
-  min-height: 5.5rem;
-  max-height: none;
-  cursor: default;
-  pointer-events: none;
-  --planet-strength: 0.35 !important;
+.dasha-box__dot {
+  flex: 0 0 10px;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--bx-dot);
+  border-radius: 50%;
+  background: var(--bx-dot);
 }
 
-.dasha-path__sibs {
+.dasha-box__left {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bx-accent);
+  white-space: nowrap;
+}
+
+.dasha-box__name-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.28rem;
-  margin: 0.1rem 0 0 0.15rem;
+  align-items: baseline;
+  column-gap: 8px;
+  margin-top: 2px;
 }
 
-.dasha-sib {
-  --planet-strength: 0.72;
-  padding: 0.22rem 0.5rem;
-  font: inherit;
-  font-size: 0.78rem;
+.dasha-box__planet {
+  font-family: "Tiro Devanagari Hindi", Georgia, serif;
+  font-size: 20px;
+  color: var(--bx-name);
+}
+
+.dasha-box--0 .dasha-box__planet { font-size: 22px; }
+
+.dasha-box__range {
+  font-size: 11px;
+  color: var(--bx-muted);
+}
+
+.dasha-box__note {
+  margin-top: 6px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--bx-note-bg);
+}
+
+.dasha-box__theme,
+.dasha-box__houses {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--bx-note-fg);
+}
+
+.dasha-box__houses {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.dasha-box__next {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--bx-accent);
+}
+
+.dasha-box__sub-title {
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--bx-muted);
+}
+
+.dasha-box__bar {
+  display: flex;
+  height: 18px;
+  margin-top: 4px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.dasha-box__seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--bx-bg);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dasha-box__seg:last-child {
+  border-right: 0;
+}
+
+/* Each part has its own planet's colour, set in js/kundali.js. */
+.dasha-box__seg[data-state="now"] { font-weight: 700; }
+
+/* On the filled mahadasha card the running part can have the card's own colour: outline it. */
+.dasha-box--0 > .dasha-box__bar > .dasha-box__seg[data-state="now"] { box-shadow: inset 0 0 0 1.5px #fff; }
+
+.dasha-box__into {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 6px;
+  font-size: 11px;
   font-weight: 700;
-  color: var(--color-heading, #1f1806);
-  background: #fff;
-  border: 1px solid #b8952a;
-  border-radius: 0.28rem;
+  color: var(--bx-accent);
+}
+
+.dasha-box__into svg {
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+}
+
+.dasha-life .dasha-card__ask {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 23px;
+  background: linear-gradient(180deg, #a67c1a, #8b6914);
+  box-shadow: 0 2px 6px rgba(90, 64, 10, 0.28);
+  color: #fffef8;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.2;
+  font-family: inherit;
   cursor: pointer;
 }
 
-.dasha-sib.is-on {
-  box-shadow: inset 0 0 0 1px rgba(154, 123, 26, 0.45);
+.dasha-life .dasha-card__ask:hover {
+  background: linear-gradient(180deg, #b88a1e, #7a5c10);
 }
 
-.dasha-path--high,
-.dasha-path--own,
-.dasha-path--friend {
-  background: rgba(
-    var(--planet-color-green-rgb, 46, 125, 50),
-    calc(0.28 + var(--planet-strength, 0.72) * 0.5)
-  );
-  border-color: rgba(var(--planet-color-green-rgb, 46, 125, 50), 0.55);
-  color: var(--planet-color-green_text, #1b5e20);
+.dasha-pick button:focus-visible,
+.dasha-life .dasha-ribbon__seg:focus-visible,
+.dasha-life .dasha-card__ask:focus-visible {
+  outline: 2px solid #c9a227;
+  outline-offset: 2px;
 }
 
-.dasha-sib--high,
-.dasha-sib--own,
-.dasha-sib--friend,
-.dasha-year--high,
-.dasha-year--own,
-.dasha-year--friend {
-  background: rgba(
-    var(--planet-color-green-rgb, 46, 125, 50),
-    calc(0.28 + var(--planet-strength, 0.72) * 0.5)
-  );
-  border-color: rgba(var(--planet-color-green-rgb, 46, 125, 50), 0.55);
-  color: var(--planet-color-green_text, #1b5e20);
+@media (max-width: 360px) {
+  .dasha-nest__art {
+    flex-basis: 128px;
+    width: 128px;
+    height: 128px;
+  }
 }
 
-.dasha-path--low,
-.dasha-path--enemy {
-  background: rgba(
-    var(--planet-color-red-rgb, 183, 28, 28),
-    calc(0.24 + var(--planet-strength, 0.72) * 0.45)
-  );
-  border-color: rgba(var(--planet-color-red-rgb, 183, 28, 28), 0.55);
-  color: var(--planet-color-red_text, #6d1010);
-}
+@media print {
+  .dasha-pick__foot,
+  .dasha-life .dasha-pick__step,
+  .dasha-life .dasha-card__ask {
+    display: none !important;
+  }
 
-.dasha-sib--low,
-.dasha-sib--enemy,
-.dasha-year--low,
-.dasha-year--enemy {
-  background: rgba(
-    var(--planet-color-red-rgb, 183, 28, 28),
-    calc(0.24 + var(--planet-strength, 0.72) * 0.45)
-  );
-  border-color: rgba(var(--planet-color-red-rgb, 183, 28, 28), 0.55);
-  color: var(--planet-color-red_text, #6d1010);
-}
+  .dasha-box--4,
+  .dasha-nest {
+    break-inside: avoid;
+  }
 
-.dasha-path--high .dasha-path__level,
-.dasha-path--high .dasha-path__range,
-.dasha-path--own .dasha-path__level,
-.dasha-path--own .dasha-path__range,
-.dasha-path--friend .dasha-path__level,
-.dasha-path--friend .dasha-path__range {
-  color: var(--planet-color-green_text, #1b5e20);
-}
-
-.dasha-path--low .dasha-path__level,
-.dasha-path--low .dasha-path__range,
-.dasha-path--enemy .dasha-path__level,
-.dasha-path--enemy .dasha-path__range {
-  color: var(--planet-color-red_text, #6d1010);
-}
-
-.dasha-path--high .dasha-path__planet,
-.dasha-path--own .dasha-path__planet,
-.dasha-path--friend .dasha-path__planet {
-  color: var(--planet-color-green_text, #1b5e20);
-}
-
-.dasha-path--low .dasha-path__planet,
-.dasha-path--enemy .dasha-path__planet {
-  color: var(--planet-color-red_text, #6d1010);
-}
-
-@media (max-width: 720px) {
-  .dasha-age__seg em {
-    font-size: 0;
+  .dasha-box,
+  .dasha-box__seg,
+  .dasha-card__gist,
+  .dasha-life .dasha-ribbon__seg[data-state="now"],
+  .dasha-life .dasha-pick__day.is-on {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
 
@@ -4317,18 +4664,31 @@ body.site-drawer-open {
   opacity: 1;
 }
 
-.site-drawer__panel {
+/* Side menu (Marigold): saffron top with the user and wallet, services with a
+   coloured icon and a line under each, then account links and the language switch.
+   Every rule starts with #site-drawer: the Android app injects its own older drawer CSS after
+   this file, and these rules must win over it. They also reset what that CSS sets
+   (white boxes, borders, grid rows, rem padding). */
+#site-drawer .site-drawer__backdrop {
+  background: rgba(43, 26, 47, 0.45);
+}
+
+#site-drawer .site-drawer__panel {
   position: absolute;
   top: 0;
   left: 0;
   bottom: 0;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  width: min(20.5rem, 84vw);
-  padding: 1.15rem 0 1.4rem;
-  background: #fffdf8;
-  box-shadow: 10px 0 32px rgba(31, 24, 6, 0.2);
+  gap: 0;
+  width: min(300px, 82vw);
+  padding: 0;
+  background: #fff;
+  color: #2b1a2f;
+  font-family: var(--font-menu);
+  font-size: 14px;
+  border-radius: 0 24px 24px 0;
+  box-shadow: 12px 0 40px rgba(43, 26, 47, 0.22);
   transform: translateX(-105%);
   transition: transform 0.28s ease;
   overflow-x: hidden;
@@ -4337,114 +4697,314 @@ body.site-drawer-open {
   overscroll-behavior: contain;
 }
 
-.site-drawer--open .site-drawer__panel {
+html.lang-hi #site-drawer .site-drawer__panel {
+  font-family: "Poppins", "Noto Sans Devanagari", "Nirmala UI", var(--font-ui);
+}
+
+#site-drawer.site-drawer--open .site-drawer__panel {
   transform: translateX(0);
 }
 
-.site-drawer__user {
+#site-drawer .site-drawer__hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 12px 14px 14px;
+  background: #c2570b;
+  color: #fff;
+  border-radius: 0 0 22px 22px;
+}
+
+#site-drawer .site-drawer__hero-top {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  margin: 0 0.9rem;
-  padding: 0.85rem 0.95rem;
-  background: #fff;
-  border: 1px solid rgba(120, 90, 10, 0.14);
-  border-radius: 1.15rem;
-  box-shadow: 0 8px 20px rgba(74, 47, 20, 0.08);
-  color: inherit;
+  gap: 8px;
+}
+
+#site-drawer .site-drawer__user {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: #fff;
   text-decoration: none;
   cursor: pointer;
 }
 
-.site-drawer__avatar {
+#site-drawer .site-drawer__avatar {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.85rem;
-  height: 2.85rem;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  border: 2px solid #fff;
   border-radius: 50%;
-  background: linear-gradient(180deg, #f3e3b0 0%, #e4c56a 100%);
-  color: #3d2a14;
-  font-weight: 800;
-  font-size: 0.92rem;
-  letter-spacing: 0.02em;
+  /* The Saptarishi app icon (Play Store) in the circle, not the name's
+     letters. font-size 0 hides the letters an older cached drawer may
+     still hold. */
+  background: #1a1030 url("../images/app-icon-132.png") center / cover no-repeat;
+  font-size: 0;
+  color: transparent;
 }
 
-.site-drawer__user-text {
+#site-drawer .site-drawer__user-text {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
-.site-drawer__user-name {
+#site-drawer .site-drawer__user-name {
   display: block;
-  color: var(--color-heading);
-  font-size: 1.02rem;
-  font-weight: 700;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.site-drawer__user-meta {
+#site-drawer .site-drawer__user-meta {
   display: block;
-  margin-top: 0.12rem;
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
+  margin-top: 0;
+  color: #fff1e2;
+  font-size: 12px;
+  line-height: 1.35;
 }
 
-.site-drawer__nav {
+#site-drawer .site-drawer__close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+}
+
+#site-drawer .site-drawer__close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+#site-drawer .site-drawer__wallet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 16px;
+  background: #fff;
+  color: #2b1a2f;
+}
+
+#site-drawer .site-drawer__wallet[hidden] {
+  display: none !important;
+}
+
+#site-drawer .site-drawer__wallet-text {
   display: flex;
   flex-direction: column;
-  margin: 0 0.9rem;
-  overflow: hidden;
-  background: #fff;
-  border: 1px solid rgba(120, 90, 10, 0.12);
-  border-radius: 1.15rem;
-  box-shadow: 0 8px 20px rgba(74, 47, 20, 0.06);
+  min-width: 0;
 }
 
-.site-drawer__link {
-  display: grid;
-  grid-template-columns: 1.45rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.85rem;
-  width: 100%;
-  padding: 0.95rem 1.05rem;
-  border: 0;
-  border-bottom: 1px solid rgba(61, 42, 20, 0.08);
-  background: transparent;
-  color: #3d2a14;
-  font: inherit;
-  font-family: var(--font-menu);
-  font-size: 1rem;
+#site-drawer .site-drawer__wallet-label {
+  color: #6e5a70;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+#site-drawer .site-drawer__wallet-amount {
+  font-size: 19px;
   font-weight: 600;
+  line-height: 1.2;
+}
+
+#site-drawer .site-drawer__add {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #2b1a2f;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#site-drawer .site-drawer__add svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+#site-drawer .site-drawer__services {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 10px 6px;
+}
+
+#site-drawer .site-drawer__nav {
+  display: flex;
+  flex-direction: column;
+  margin: 0 10px;
+  padding: 6px 0 14px;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #f3e2d0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#site-drawer .site-drawer__link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #2b1a2f;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.35;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
 
-.site-drawer__link[hidden] {
+#site-drawer .site-drawer__link[hidden] {
   display: none !important;
 }
 
-.site-drawer__nav .site-drawer__link:last-child {
-  border-bottom: 0;
+/* The Login/Logout row is a button: keep it the same size as the links. */
+#site-drawer .site-drawer__nav button.site-drawer__link {
+  font-size: 14.5px;
 }
 
-.site-drawer__link:hover,
-.site-drawer__link--active,
-.site-drawer__link.site-header__link--active {
-  background: rgba(139, 105, 20, 0.08);
+#site-drawer .site-drawer__link:hover,
+#site-drawer .site-drawer__link--active,
+#site-drawer .site-drawer__link.site-header__link--active {
+  background: #fff1e2;
 }
 
-.site-drawer__icon {
-  width: 1.35rem;
-  height: 1.35rem;
+#site-drawer .site-drawer__icon {
+  flex: 0 0 auto;
+  width: 19px;
+  height: 19px;
   fill: none;
-  stroke: #8b6914;
-  stroke-width: 1.7;
+  stroke: #6e5a70;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+#site-drawer .site-drawer__link--logout {
+  color: #b3261e;
+}
+
+#site-drawer .site-drawer__link--logout .site-drawer__icon {
+  stroke: #b3261e;
+}
+
+#site-drawer .site-drawer__service {
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 14px;
+}
+
+#site-drawer .site-drawer__service-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+
+#site-drawer .site-drawer__service-icon .site-drawer__icon {
+  width: 20px;
+  height: 20px;
+}
+
+#site-drawer .site-drawer__service--kundali .site-drawer__service-icon { background: #ffe8d2; }
+#site-drawer .site-drawer__service--kundali .site-drawer__icon { stroke: #c2570b; }
+#site-drawer .site-drawer__service--remedy .site-drawer__service-icon { background: #ddf3e6; }
+#site-drawer .site-drawer__service--remedy .site-drawer__icon { stroke: #1f7a4d; }
+#site-drawer .site-drawer__service--muhurta .site-drawer__service-icon { background: #e5e6fb; }
+#site-drawer .site-drawer__service--muhurta .site-drawer__icon { stroke: #3e46b8; }
+#site-drawer .site-drawer__service--yoga .site-drawer__service-icon { background: #fde2cc; }
+#site-drawer .site-drawer__service--yoga .site-drawer__icon { stroke: #a3321c; }
+
+#site-drawer .site-drawer__service.site-drawer__link--active .site-drawer__service-icon {
+  background: #c2570b;
+}
+
+#site-drawer .site-drawer__service.site-drawer__link--active .site-drawer__icon {
+  stroke: #fff;
+}
+
+#site-drawer .site-drawer__service-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+#site-drawer .site-drawer__service-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+#site-drawer .site-drawer__service-sub {
+  color: #6e5a70;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+#site-drawer .site-drawer__lang {
+  margin: auto 12px calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: 3px;
+  border-radius: 14px;
+}
+
+#site-drawer .site-drawer__lang .lang-switch__opt {
+  min-height: 36px;
+  font-size: 13.5px;
+  border-radius: 11px;
 }
 
 @media (min-width: 721px) {
@@ -5309,6 +5869,37 @@ body.saptarishi-page:has(.site-header):has(.site-footer) .site-footer {
   margin-top: 0;
 }
 
+/* The footer stays at the bottom of the screen: on a short page the main
+   card grows to fill the spare height, so the footer never floats mid-screen.
+   A long page scrolls to the footer as before. */
+html body.saptarishi-page:has(> .site-footer) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+body.saptarishi-page:has(> .site-footer) > #saptarishi.main-shell {
+  flex: 1 0 auto;
+}
+
+body.saptarishi-page:has(> .site-footer) > .site-header,
+body.saptarishi-page:has(> .site-footer) > .site-footer {
+  flex-shrink: 0;
+}
+
+/* No strip of page background under the footer: it runs to the screen's
+   bottom edge, square-cornered. (The app keeps its room for the dock.) */
+html:not(.saptarishi-native-app) body.saptarishi-page:has(> .site-footer) {
+  padding-bottom: 0;
+}
+
+body.saptarishi-page:has(> .site-footer) > .site-footer {
+  border-bottom: none;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 /* ---------- Login / register ---------- */
 
 .saptarishi-page--login #saptarishi.main-shell--login,
@@ -5882,44 +6473,80 @@ body.auth-modal-open {
   background: #fff3cc;
 }
 
-.site-header__lang {
-  position: relative;
+/* Language switch: हिंदी | English side by side; the current language is filled.
+   Used in the header (compact), the side menu and the sign-in popup. */
+.lang-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   flex-shrink: 0;
-  min-width: 2.15rem;
-  padding: 0.28rem 0.45rem;
-  border: 1px solid var(--color-primary);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-primary);
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 700;
-  line-height: 1.2;
+  padding: 4px;
+  border-radius: 16px;
+  background: #fff1e2;
+  font-family: var(--font-menu);
 }
 
-.site-header__lang:hover {
-  background: #fff;
-}
-
-.site-header__lang:disabled,
-.site-header__lang.is-busy {
+.lang-switch .lang-switch__opt {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #6e5a70;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lang-switch__opt.is-on {
+  background: #fff;
+  color: #2b1a2f;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(120, 60, 10, 0.14);
+  cursor: default;
+}
+
+.lang-switch__opt:disabled {
   opacity: 1;
   pointer-events: none;
 }
 
-.site-header__lang-spin {
-  display: block;
-  width: 0.95rem;
-  height: 0.95rem;
-  box-sizing: border-box;
-  border: 2px solid rgba(139, 105, 20, 0.28);
-  border-top-color: var(--color-primary);
-  border-radius: 50%;
-  animation: status-loader-spin 0.7s linear infinite;
+/* While switching, the chosen option shows only the dots. */
+.lang-switch .lang-switch__opt.is-busy,
+body.saptarishi-page .site-header .lang-switch .lang-switch__opt.is-busy {
+  color: transparent;
+}
+
+.lang-switch--compact {
+  display: inline-grid;
+  padding: 3px;
+  border: 1px solid #f3d9bf;
+  border-radius: 999px;
+}
+
+.lang-switch--compact .lang-switch__opt {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.lang-switch__spin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  --dot-rgb: 194, 87, 11;
+  width: 1em;
+  height: 1em;
+  margin: -0.5em 0 0 -0.5em;
+  font-size: 18px;
+  animation: status-loader-spin 0.8s linear infinite;
 }
 
 html.lang-hi body {
@@ -6222,6 +6849,220 @@ body.premium-modal-open {
 
 .premium-modal__form button[type="submit"]:hover {
   filter: brightness(1.05);
+}
+
+/* Wallet: pay by UPI. Compact so the whole Add money screen fits one phone screen. */
+.wallet-pay__plans {
+  gap: 0.4rem;
+  margin-bottom: 0.7rem;
+}
+
+.wallet-pay__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.55rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.wallet-pay__row input[type="radio"] {
+  margin: 0;
+}
+
+.wallet-pay__plan-sub {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.wallet-pay__other {
+  display: flex;
+  flex: 1 1 8rem;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 700;
+}
+
+.wallet-pay__other input {
+  width: 100%;
+  max-width: 9rem;
+  padding: 0.35rem 0.55rem;
+  font: inherit;
+  font-weight: 400;
+  color: var(--color-text);
+  background: #fff;
+  border: 1.5px solid rgba(120, 90, 10, 0.22);
+  border-radius: var(--radius-sm);
+}
+
+
+.wallet-pay__label {
+  margin: 0.2rem 0 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-heading);
+}
+
+.wallet-pay__apps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.wallet-pay__app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.2rem 0.1rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.wallet-pay__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  border: 1.5px solid #e5dcc2;
+  border-radius: 0.95rem;
+  background: #fff;
+}
+
+.wallet-pay__app[aria-checked="true"] .wallet-pay__icon {
+  border-color: #1b8a3a;
+  box-shadow: 0 0 0 1px #1b8a3a;
+}
+
+.wallet-pay__icon img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 82%;
+  max-height: 60%;
+  object-fit: contain;
+}
+
+.wallet-pay__check {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  display: grid;
+  place-items: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  background: #1b8a3a;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  visibility: hidden;
+}
+
+.wallet-pay__app[aria-checked="true"] .wallet-pay__check {
+  visibility: visible;
+}
+
+.wallet-pay__app-name {
+  max-width: 100%;
+  font-size: 0.74rem;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.wallet-pay__app[aria-checked="true"] .wallet-pay__app-name {
+  font-weight: 700;
+}
+
+.wallet-pay__hint {
+  margin: 0.45rem 0 0.6rem;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+.wallet-pay__btn {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: #1b8a3a;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wallet-pay__btn:hover {
+  filter: brightness(1.06);
+}
+
+.wallet-pay__btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.wallet-pay__qr-toggle {
+  display: block;
+  margin: 0.55rem auto 0;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.wallet-pay__qr {
+  margin: 0.5rem 0 0.25rem;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.wallet-pay__qr img {
+  display: block;
+  width: 170px;
+  height: auto;
+  margin: 0.4rem auto 0;
+  border-radius: var(--radius-sm);
+}
+
+.wallet-pay__again {
+  display: block;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-family: var(--font-ui);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+  .premium-modal--wallet .premium-modal__title {
+    margin-bottom: 0.5rem;
+    padding-right: 1.8rem;
+    font-size: 1.15rem;
+  }
+
+  .premium-modal--wallet .premium-modal__lead {
+    margin-bottom: 0.6rem;
+    font-size: 0.84rem;
+  }
 }
 
 .premium-modal__wallet-pay {
@@ -6876,25 +7717,6 @@ body.kundali-page #results .house-planets-sheet__table.kundali-table td {
   margin: 0 0 0.55rem;
 }
 
-.house-planets-sheet__dignity {
-  margin: 0 0 0.55rem;
-  font-size: 0.98rem;
-  line-height: 1.45;
-}
-
-.house-planets-sheet__dignity strong {
-  font-weight: 700;
-  margin-right: 0.25rem;
-}
-
-.house-planets-sheet__dignity--exalted strong {
-  color: #1b7a3d;
-}
-
-.house-planets-sheet__dignity--debilitated strong {
-  color: #c62828;
-}
-
 .house-planets-sheet__planet-read-title {
   margin: 0 0 0.45rem;
   font-size: 1.12rem;
@@ -6951,6 +7773,16 @@ body.kundali-page #results .house-planets-sheet__table.kundali-table td {
 
 .house-planets-sheet__pc-impact-label {
   font-weight: 650;
+}
+
+.house-planets-sheet__pc-impact-tag {
+  font-size: 0.8em;
+  font-style: italic;
+  color: #6b7770;
+}
+
+.house-planets-sheet__pc-impact-printed {
+  margin-left: 0.75rem;
 }
 
 .house-planets-sheet__sources {
@@ -7336,42 +8168,6 @@ body.kundali-page #results .house-planets-sheet__table.kundali-table td {
   font-weight: 700;
 }
 
-.remedy-text-cell--locked {
-  cursor: pointer;
-}
-
-.remedy-text--blurred {
-  display: inline-block;
-  max-width: 100%;
-  white-space: pre-wrap;
-  filter: blur(6px);
-  -webkit-filter: blur(6px);
-  user-select: none;
-  -webkit-user-select: none;
-  cursor: pointer;
-  color: inherit;
-  pointer-events: auto;
-}
-
-.remedy-planet-detail-table--locked .remedy-text--blurred {
-  max-width: 28rem;
-}
-
-.remedy-text--blurred:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-heading, #1e3a5f) 55%, transparent);
-  outline-offset: 2px;
-}
-
-.lord-comparison-blur-wrap {
-  display: block;
-  width: 100%;
-}
-
-.lord-comparison-table--locked .auspicious-lord-col__chart,
-.lord-comparison-table--locked .kundali-chart-host {
-  filter: none;
-}
-
 /* ---------- Chart click-to-zoom lightbox ---------- */
 
 .kundali-chart-host--zoomable {
@@ -7624,10 +8420,23 @@ html.saptarishi-native-app #saptarishi.main-shell table:not(.kundali-table) {
 /* --- Ask AI corner chat --- */
 .ask-ai {
   position: fixed;
+  /* Plain values first: phones whose browser or WebView skips max()
+     would otherwise drop the button at the left edge. */
+  left: auto;
+  right: 1rem;
   right: max(1rem, env(safe-area-inset-right));
+  bottom: 1rem;
   bottom: max(1rem, env(safe-area-inset-bottom), var(--ask-ai-keyboard, 0px));
   z-index: 1100;
   font-family: var(--font-ui);
+}
+
+/* Older Android app builds inject ".ask-ai{left:.75rem!important}".
+   This stronger selector keeps the closed button bottom-right there too. */
+html body .ask-ai:not(.ask-ai--open) {
+  left: auto !important;
+  right: 1rem !important;
+  right: max(1rem, env(safe-area-inset-right)) !important;
 }
 
 .ask-ai[hidden] {
@@ -7639,9 +8448,11 @@ html.saptarishi-native-app #saptarishi.main-shell table:not(.kundali-table) {
   background: linear-gradient(180deg, #c9a227 0%, #8b6914 100%);
   color: #fffef8;
   font: inherit;
+  font-size: 0.78rem;
   font-weight: 600;
+  line-height: 1.1;
   letter-spacing: 0.02em;
-  padding: 0.85rem 1.15rem;
+  padding: 0.55rem 0.85rem;
   border-radius: 999px;
   box-shadow: 0 10px 28px rgba(90, 60, 10, 0.28);
   cursor: pointer;
@@ -7656,7 +8467,10 @@ html.saptarishi-native-app #saptarishi.main-shell table:not(.kundali-table) {
 }
 
 .ask-ai__panel {
+  width: 22rem;
+  max-width: calc(100vw - 2rem);
   width: min(22rem, calc(100vw - 2rem));
+  height: calc(100vh - 2.5rem);
   height: min(48rem, calc(100vh - 2.5rem));
   min-height: min(36rem, calc(100vh - 2.5rem));
   max-height: calc(100vh - 2.5rem);
@@ -7694,7 +8508,7 @@ html.saptarishi-native-app #saptarishi.main-shell table:not(.kundali-table) {
   padding: 0.1rem 0.35rem;
   position: relative;
   z-index: 2;
-  order: 2;
+  order: 3;
 }
 
 .ask-ai__title {
@@ -7703,6 +8517,19 @@ html.saptarishi-native-app #saptarishi.main-shell table:not(.kundali-table) {
   font-size: 0.95rem;
   color: var(--color-heading);
   order: 1;
+}
+
+/* हिंदी | EN switch in the chat header: next to the close button. */
+.ask-ai__lang {
+  order: 2;
+  margin-left: auto;
+  padding: 2px;
+}
+
+.ask-ai__lang .lang-switch__opt {
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
 }
 
 .ask-ai__close-mark--back {
@@ -7749,9 +8576,17 @@ html.saptarishi-native-app #saptarishi.main-shell table:not(.kundali-table) {
 }
 
 .ask-ai__bubble--status,
+.ask-ai__bubble--note,
 .ask-ai__bubble--error {
   align-self: flex-start;
   font-size: 0.72rem;
+}
+
+.ask-ai__bubble--note {
+  color: var(--color-text-muted);
+  background: transparent;
+  padding-left: 0;
+  padding-top: 0;
 }
 
 .ask-ai__bubble--status {
@@ -7843,6 +8678,214 @@ html.saptarishi-native-app #saptarishi.main-shell table:not(.kundali-table) {
   border: 0;
 }
 
+/* Ask Granth: the chosen area above the question box, the area picker,
+   reply buttons and the book sources under an answer. */
+.ask-ai__form {
+  flex-wrap: wrap;
+}
+
+.ask-ai__area {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+}
+
+.ask-ai__area[hidden] {
+  display: none;
+}
+
+.ask-ai__area-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--color-heading);
+}
+
+.ask-ai .ask-ai__area-change {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  padding: 0.2rem 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ask-ai__input:disabled {
+  background: #f4efe2;
+  cursor: not-allowed;
+}
+
+.ask-ai__send:disabled {
+  cursor: not-allowed;
+}
+
+.ask-ai__bubble--picker {
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ask-ai__areas {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  white-space: normal;
+}
+
+.ask-ai .ask-ai__area-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 40px;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--color-surface-border);
+  border-radius: 10px;
+  background: #fffdf3;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ask-ai .ask-ai__area-opt:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: #fbf3df;
+}
+
+.ask-ai .ask-ai__area-opt:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.ask-ai .ask-ai__area-opt--chosen,
+.ask-ai .ask-ai__area-opt--chosen:disabled {
+  opacity: 1;
+  border-color: var(--color-primary);
+  background: #fbf3df;
+  font-weight: 700;
+}
+
+.ask-ai__area-num {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fffef8;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.ask-ai__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+  white-space: normal;
+}
+
+.ask-ai__actions--stack {
+  flex-direction: column;
+}
+
+.ask-ai .ask-ai__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0.35rem 0.8rem;
+  border: 1.5px solid var(--color-primary);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ask-ai .ask-ai__action--solid {
+  background: var(--color-primary);
+  color: #fffef8;
+}
+
+.ask-ai .ask-ai__action:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.ask-ai .ask-ai__action:disabled,
+.ask-ai .ask-ai__action--used {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
+}
+
+.ask-ai .ask-ai__whatsapp {
+  border-color: #1f8f4e;
+  background: #1f8f4e;
+  color: #fff;
+}
+
+.ask-ai__badge {
+  margin-bottom: 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-text-muted);
+  white-space: normal;
+}
+
+.ask-ai__sources {
+  margin-top: 0.55rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--color-surface-border);
+  white-space: normal;
+}
+
+.ask-ai__sources summary {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.ask-ai__source-list {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.ask-ai__source-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-heading);
+}
+
+.ask-ai__source-text {
+  margin-top: 0.15rem;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+}
+
 html.ask-ai-lock,
 html.ask-ai-lock body {
   overflow: hidden;
@@ -7881,7 +8924,7 @@ html.ask-ai-lock body {
 
   .ask-ai__header {
     display: grid;
-    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
     align-items: center;
     gap: 0;
     padding: max(0.55rem, env(safe-area-inset-top)) 0.35rem 0.55rem;
@@ -7890,8 +8933,15 @@ html.ask-ai-lock body {
 
   .ask-ai__title {
     grid-column: 2;
+    grid-row: 1;
     text-align: center;
     font-size: 1.05rem;
+  }
+
+  .ask-ai__lang {
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0 0.35rem 0 0;
   }
 
   .ask-ai__close {
@@ -7933,7 +8983,7 @@ html.ask-ai-lock body {
   }
 }
 
-/* Kundali results only: write on the blank of kundali_content_bg.png.
+/* Kundali results only: write on the blank of kundali_content_bg.webp.
    Image is 916 wide. The printed chart is mapped in the rules below.
    The open writing area begins under that box, inside the side borders. */
 body.kundali-page:has(#birth-form[hidden]) {
@@ -7945,7 +8995,7 @@ body.kundali-page:has(#birth-form[hidden]) #saptarishi.main-shell {
   position: relative;
   container-type: inline-size;
   background-color: #fbe3b5;
-  background-image: url("../images/kundali_content_bg.png?v=462");
+  background-image: url("../images/kundali_content_bg.webp?v=1");
   background-repeat: no-repeat;
   background-position: top center;
   background-size: 100% auto;
@@ -8005,6 +9055,18 @@ body.kundali-page:has(#birth-form[hidden]):has(#status.status--loading) #saptari
   display: none;
 }
 
+/* While the kundali is being made, show only the spinner: no Ganesh
+   letterhead and no floral side borders until the reading is in. */
+body.kundali-page:has(#birth-form[hidden]):has(#status.status--loading) #saptarishi.main-shell,
+html.saptarishi-native-app body.kundali-page:has(#birth-form[hidden]):has(#status.status--loading) #saptarishi.main-shell,
+html.saptarishi-native-app body.kundali-page:has(#birth-form[hidden]):has(#status.status--loading) #saptarishi.main-shell--with-chrome {
+  background-image: none !important;
+}
+
+body.kundali-page:has(#birth-form[hidden]):has(#status.status--loading) #saptarishi.main-shell::before {
+  display: none !important;
+}
+
 body.kundali-page:has(#birth-form[hidden]) .birth-change-nav {
   position: absolute;
   top: 0.35rem;
@@ -8022,8 +9084,9 @@ body.kundali-page:has(#birth-form[hidden]) .birth-change-nav {
 body.kundali-page:has(#birth-form[hidden]) #results {
   /* 1380.6 = 1002 for the old wide chart plus the extra height of the square chart (676.1 - 297.5). */
   margin-top: calc(1380.6 / 916 * 100cqw + 1.75rem);
-  margin-left: calc(71 / 916 * 100cqw);
-  margin-right: calc(71 / 916 * 100cqw);
+  /* Start where the Ganesh art does (x=78 of the 916 sheet). */
+  margin-left: calc(78 / 916 * 100cqw);
+  margin-right: calc(78 / 916 * 100cqw);
 }
 
 body.kundali-page:has(#birth-form[hidden]) .summary-chart-row {
@@ -8163,7 +9226,7 @@ body.kundali-page:has(#birth-form[hidden]) #summary-table td {
     padding-left: 0 !important;
     padding-right: 0 !important;
     background-color: #fbe3b5 !important;
-    background-image: url("../images/kundali_content_bg_phone.png?v=462") !important;
+    background-image: url("../images/kundali_content_bg_phone.webp?v=1") !important;
     background-repeat: no-repeat !important;
     background-position: top center !important;
     background-size: 100% auto !important;
@@ -8227,8 +9290,10 @@ body.kundali-page:has(#birth-form[hidden]) #summary-table td {
 
   body.kundali-page:has(#birth-form[hidden]) #results {
     margin-top: calc(1291.3 / 800 * 100cqw + 1.75rem) !important;
-    margin-left: var(--floral-side) !important;
-    margin-right: var(--floral-side) !important;
+    /* Start where the Ganesh art does (x=44 of the 800 sheet), the same
+       small gap in from the flowers. */
+    margin-left: calc(44 / 800 * 100cqw) !important;
+    margin-right: calc(44 / 800 * 100cqw) !important;
   }
 
   body.kundali-page:has(#birth-form[hidden]) .summary-chart-row__summary.table-wrap,
@@ -8273,6 +9338,132 @@ body.kundali-page:has(#birth-form[hidden]) #summary-table td {
   }
 }
 
+/* Kundali summary in the reading: same width, heading and card as the
+   Life areas section under it, with two items to a line so it is not one
+   long column. Screen only: the PDF keeps its own table. */
+@media screen {
+  /* No side padding: the frame margin on #results sets the gap. */
+  body.kundali-page:has(#birth-form[hidden]) #results .summary-chart-row__summary.table-wrap {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  body.kundali-page:has(#birth-form[hidden]) #results .kundali-chart-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0 0;
+    text-align: center;
+    color: #8b6914;
+    font-family: "Tiro Devanagari Hindi", Georgia, serif;
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1.3;
+    overflow-wrap: normal;
+  }
+
+  body.kundali-page:has(#birth-form[hidden]) #results .kundali-chart-heading::before,
+  body.kundali-page:has(#birth-form[hidden]) #results .kundali-chart-heading::after {
+    content: "";
+    flex: 1;
+    min-width: 20px;
+    height: 1px;
+    background: #c9a55a;
+  }
+
+  body.kundali-page:has(#birth-form[hidden]) #results .summary-chart-row__summary-body {
+    margin-top: 16px;
+    box-sizing: border-box;
+    border: 1px solid #e6cf9a;
+    border-radius: 14px;
+    background: #fffaf0;
+    /* clip, not hidden: hidden makes a scroll box, and with the base
+       overscroll-behavior: contain a swipe on the summary would not
+       scroll the page. */
+    overflow: clip !important;
+    overscroll-behavior: auto;
+    touch-action: auto;
+  }
+
+  body.kundali-page:has(#birth-form[hidden]) #results #summary-table {
+    display: block;
+    width: 100%;
+    font-family: "Noto Sans Devanagari", "Segoe UI", system-ui, sans-serif;
+  }
+
+  /* The card clips the last line's bottom border. */
+  body.kundali-page:has(#birth-form[hidden]) #results #summary-table tbody {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+    margin-bottom: -1px;
+  }
+
+  body.kundali-page:has(#birth-form[hidden]) #results #summary-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+    align-items: center;
+    border-bottom: 1px solid #f0e2bf;
+    color: #2b1d0e;
+    background: transparent;
+  }
+
+  body.kundali-page:has(#birth-form[hidden]) #results #summary-table tr:nth-child(odd) {
+    border-right: 1px solid #f0e2bf;
+  }
+
+  body.kundali-page:has(#birth-form[hidden]) #results #summary-table th,
+  body.kundali-page:has(#birth-form[hidden]) #results #summary-table td {
+    display: block;
+    width: auto;
+    min-width: 0 !important;
+    padding: 7px 12px;
+    font-size: 13px;
+    line-height: 1.35;
+    border: 0;
+    background: transparent;
+    white-space: normal !important;
+  }
+
+  body.kundali-page:has(#birth-form[hidden]) #results #summary-table th {
+    font-weight: 600;
+    color: #8b6914;
+  }
+}
+
+/* Inside the flower frame every section starts at the same line as the
+   Ganesh art: the #results margin sets the gap, so the sections add none. */
+body.kundali-page:has(#birth-form[hidden]) #results .life,
+body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #results .life {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Phone: label over value, still two items to a line. */
+@media screen and (max-width: 560px) {
+  body.kundali-page:has(#birth-form[hidden]) #results #summary-table tr {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    align-content: start;
+  }
+
+  body.kundali-page:has(#birth-form[hidden]) #results #summary-table th {
+    padding: 7px 10px 1px;
+    font-size: 11px;
+    color: #8b6914;
+  }
+
+  body.kundali-page:has(#birth-form[hidden]) #results #summary-table td {
+    padding: 0 10px 7px;
+    font-size: 13.5px;
+  }
+}
+
 .kundali-pdf-bar {
   margin: 1.75rem 0 0.25rem;
   text-align: center;
@@ -8309,6 +9500,12 @@ body.kundali-page:has(#birth-form[hidden]) #summary-table td {
     margin: 5mm;
   }
 
+  /* No room for a scrollbar on paper, and text at the browser's own size. */
+  html:has(body.kundali-page) {
+    scrollbar-gutter: auto;
+    font-size: 100%;
+  }
+
   body.kundali-page,
   body.kundali-page * ,
   body.kundali-page *::before,
@@ -8325,34 +9522,28 @@ body.kundali-page:has(#birth-form[hidden]) #summary-table td {
     padding: 0 !important;
   }
 
-  /* Paint the letterhead and side florals on the shell so they continue
-     on every printed page. The bottom closer is in normal flow below. */
+  /* Paint the side florals on the shell so they continue on every printed
+     page. The letterhead is page 1 only; the bottom closer is in normal flow below. */
   body.kundali-page #saptarishi.main-shell,
   body.kundali-page:has(#birth-form[hidden]) #saptarishi.main-shell {
-    margin: 0 !important;
+    /* Narrower than the paper, so the Ganesh letterhead and the whole birth chart fit page 1. */
+    margin: 0 auto !important;
     max-width: none !important;
-    width: 100% !important;
+    width: 93% !important;
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    padding-top: 2.15rem !important;
+    padding-top: 0 !important;
     padding-bottom: 0 !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
     background-color: #fce8bb !important;
     background-image:
-      url("../images/kundali_content_bg.png?v=462"),
       url("../images/kundali_border_left.png?v=378"),
       url("../images/kundali_border_right.png?v=378") !important;
-    background-repeat: no-repeat, repeat-y, repeat-y !important;
-    background-position:
-      top center,
-      left calc(1700 / 916 * 100cqw),
-      right calc(1700 / 916 * 100cqw) !important;
-    background-size:
-      100% auto,
-      calc(70 / 916 * 100cqw) auto,
-      calc(70 / 916 * 100cqw) auto !important;
+    background-repeat: repeat-y, repeat-y !important;
+    background-position: left top, right top !important;
+    background-size: 7.642% auto, 7.642% auto !important;
     background-origin: content-box !important;
     background-clip: content-box !important;
   }
@@ -8363,6 +9554,9 @@ body.kundali-page:has(#birth-form[hidden]) #summary-table td {
   body.kundali-page #birth-form,
   body.kundali-page #kundali-compare-panel,
   body.kundali-page .birth-change-nav,
+  body.kundali-page .site-header,
+  body.kundali-page .site-footer,
+  body.kundali-page .auth-modal-overlay,
   body.kundali-page #status,
   body.kundali-page .kundali-pdf-bar,
   body.kundali-page .kundali-chart-picker,
@@ -8397,6 +9591,59 @@ body.kundali-page:has(#birth-form[hidden]) #summary-table td {
   body.kundali-page #results,
   body.kundali-page:has(#birth-form[hidden]) #results {
     display: block !important;
+    margin-top: 0 !important;
+  }
+
+  /* Page 1 is the letterhead with the birth chart in it, in normal flow (an
+     absolute chart loses its planets when the page is split). 1 unit = 1/916 of the sheet. */
+  body.kundali-page .summary-chart-row,
+  body.kundali-page:has(#birth-form[hidden]) .summary-chart-row {
+    display: flex !important;
+    flex-direction: column;
+    margin: 0 0 1rem !important;
+  }
+
+  body.kundali-page .summary-chart-row__chart,
+  body.kundali-page:has(#birth-form[hidden]) .summary-chart-row__chart {
+    order: -1;
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    box-sizing: border-box;
+    width: 100cqw !important;
+    height: calc(1385 / 916 * 100cqw) !important;
+    margin: 0 0 0 calc(-78 / 916 * 100cqw) !important;
+    padding: calc(653.2 / 916 * 100cqw) calc(119.9 / 916 * 100cqw) 0 calc(120 / 916 * 100cqw) !important;
+    background: #fce8bb url("../images/kundali_content_bg.webp?v=1") no-repeat top center / 100% auto !important;
+    overflow: hidden !important;
+    break-inside: avoid;
+    break-after: page;
+  }
+
+  body.kundali-page:has(#birth-form[hidden]) #kundali-chart {
+    height: calc(676.1 / 916 * 100cqw) !important;
+  }
+
+  /* Two facts to a line, as on screen, so the trikonas fit below on the same page. */
+  body.kundali-page .summary-chart-row #summary-table tbody {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 10px;
+  }
+
+  body.kundali-page .summary-chart-row #summary-table tr {
+    display: grid !important;
+    grid-template-columns: 44% 56%;
+  }
+
+  body.kundali-page .summary-chart-row #summary-table tr > * {
+    width: auto !important;
+  }
+
+  body.kundali-page .result-heading,
+  body.kundali-page .life-title-row,
+  body.kundali-page .life-menu-note {
+    break-after: avoid;
   }
 
   body.kundali-page .kundali-print-closer {
@@ -8549,16 +9796,35 @@ body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) {
   background-image: none;
 }
 
+/* While the remedy reading loads, use the same cream as the kundali
+   page's loading screen instead of the white card. */
+body.remedy-page:has(#remedy-form[hidden]):has(#status.status--loading),
+body.remedy-page:has(#remedy-form[hidden]):has(#status.status--loading) #saptarishi.main-shell,
+html.saptarishi-native-app body.remedy-page:has(#remedy-form[hidden]):has(#status.status--loading),
+html.saptarishi-native-app body.remedy-page:has(#remedy-form[hidden]):has(#status.status--loading) #saptarishi.main-shell,
+html.saptarishi-native-app body.remedy-page:has(#remedy-form[hidden]):has(#status.status--loading) #saptarishi.main-shell--with-chrome {
+  background-color: #fbe3b5 !important;
+  background-image: none !important;
+}
+
+body.remedy-page:has(#remedy-form[hidden]):has(#status.status--loading) #saptarishi.main-shell,
+html.saptarishi-native-app body.remedy-page:has(#remedy-form[hidden]):has(#status.status--loading) #saptarishi.main-shell--with-chrome {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
 body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #saptarishi.main-shell {
   container-type: inline-size;
-  background-color: #fbe3b5;
+  /* The paper of kundali_content_bg.webp, so the sheet meets the menu as on the kundali. */
+  background-color: #fce6b8;
   background-image: none;
   border: 0;
   box-shadow: none;
   border-radius: 0;
-  /* The flower band sits right under the menu; change-birth is the
-     first line inside the frame. */
-  padding-top: calc((35 / 916 * 100cqw) + 2.15rem);
+  /* Change-birth is the first line, above the flower band, in the same
+     place as on the kundali page. */
+  padding-top: calc(2.15rem + (35 / 916 * 100cqw) + 0.75rem);
   padding-bottom: calc(51 / 916 * 100cqw);
   padding-left: 0;
   padding-right: 0;
@@ -8571,7 +9837,7 @@ body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #saptaris
   pointer-events: none;
   left: 0;
   right: 0;
-  top: calc(34 / 916 * 100cqw);
+  top: calc(2.15rem + (34 / 916 * 100cqw));
   bottom: calc(34 / 916 * 100cqw);
   background-image:
     url("../images/kundali_border_left.png?v=378"),
@@ -8605,7 +9871,7 @@ body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) .remedy-f
   pointer-events: none;
   left: calc(24 / 916 * 100%);
   right: calc(24 / 916 * 100%);
-  top: 0;
+  top: 2.15rem;
   height: calc(35 / 916 * 100cqw);
   overflow: hidden;
   transform: none;
@@ -8619,17 +9885,10 @@ body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #saptaris
   bottom: 0;
 }
 
-/* Menu bar and footer span the same x=24..892 of the 916 sheet as the
-   top and bottom flower strips. */
-body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) .site-header,
-body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) .site-footer {
-  width: min(calc(100% * 868 / 916), calc(var(--content-max-width) * 868 / 916));
-}
-
 body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) .birth-change-nav {
   position: absolute;
-  top: calc((35 / 916 * 100cqw) + 0.5rem);
-  left: calc(71 / 916 * 100cqw);
+  top: 0.35rem;
+  left: 0.85rem;
   z-index: 3;
   margin: 0;
 }
@@ -8639,8 +9898,20 @@ body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #results 
   z-index: 2;
   margin-top: 0;
   margin-bottom: 0.35rem;
-  margin-left: calc(71 / 916 * 100cqw);
-  margin-right: calc(71 / 916 * 100cqw);
+  /* Start where the Ganesh art does (x=78 of the 916 sheet). */
+  margin-left: calc(78 / 916 * 100cqw);
+  margin-right: calc(78 / 916 * 100cqw);
+}
+
+/* "Remedy for kundali dosh" starts right under the flower band: the
+   shell padding already leaves the change-birth line, so the remedy
+   block and its first section add no top margin of their own. */
+body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #remedy-life {
+  margin-top: 0;
+}
+
+body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #remedy-life > section:first-child {
+  margin-top: 0;
 }
 
 body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #results > section + section {
@@ -8664,11 +9935,11 @@ body.remedy-page:has(#remedy-form[hidden]) #results > section:first-child > .sec
   }
 
   body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #saptarishi.main-shell {
-    padding-top: calc(3.35rem + (35 / 800 * 100cqw) + 0.35rem) !important;
+    padding-top: calc(3.35rem + (35 / 800 * 100cqw) + 0.75rem) !important;
     padding-bottom: calc(51 / 800 * 100cqw) !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
-    background-color: #fbe3b5 !important;
+    background-color: #fce6b8 !important;
   }
 
   body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #saptarishi.main-shell::before {
@@ -8701,15 +9972,12 @@ body.remedy-page:has(#remedy-form[hidden]) #results > section:first-child > .sec
     left: 0.7rem;
   }
 
-  body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) .site-header,
-  body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) .site-footer {
-    width: 100%;
-  }
-
   body.remedy-page:has(#remedy-form[hidden]):has(#results:not([hidden])) #results {
     margin-top: 0 !important;
-    margin-left: var(--floral-side) !important;
-    margin-right: var(--floral-side) !important;
+    /* Start where the Ganesh art does (x=44 of the 800 sheet), the same
+       small gap in from the flowers. */
+    margin-left: calc(44 / 800 * 100cqw) !important;
+    margin-right: calc(44 / 800 * 100cqw) !important;
   }
 
   body.remedy-page #results .kundali-open-card .remedy-planet-detail-table,
@@ -8763,3 +10031,476 @@ body.remedy-page:has(#remedy-form[hidden]) #results > section:first-child > .sec
   }
 }
 
+
+/* Register: Send OTP / Verify inside the Mobile and Email fields, terms tick, Set Password step. */
+.inline-action-field {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  background: #fff;
+  border: 1.5px solid rgba(120, 90, 10, 0.22);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 1px 2px rgba(31, 24, 6, 0.05);
+}
+
+.inline-action-field:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-accent-soft),
+    inset 0 1px 2px rgba(31, 24, 6, 0.05);
+}
+
+.auth-form .inline-action-field input,
+.auth-form .inline-action-field input:hover,
+.auth-form .inline-action-field input:focus {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.inline-action {
+  flex: 0 0 auto;
+  margin: 0.2rem 0.2rem 0.2rem 0;
+  padding: 0.16rem 0.32rem;
+  border: 1.5px solid var(--color-primary);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--color-primary);
+  font-family: var(--font-ui);
+  font-size: 0.55rem;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The page's base rule (body.saptarishi-page :where(button)) is stronger than .inline-action alone. */
+.auth-form .inline-action {
+  font-size: 0.55rem;
+}
+
+/* Keep the whole mobile number and email in view beside the small button.
+   16px text: smaller makes iPhones zoom in when the field is tapped. */
+.auth-form .inline-action-field input,
+.auth-form .phone-field .phone-field__number {
+  padding-left: 0.4rem;
+  padding-right: 0.15rem;
+  font-size: 0.8rem;
+}
+
+.auth-form .phone-field .phone-field__code {
+  margin: 0.2rem 0 0.2rem 0.2rem;
+  padding: 0.16rem 0.22rem;
+  font-size: 0.7rem;
+}
+
+.auth-form .phone-field .phone-field__code svg {
+  width: 0.6rem;
+  height: 0.6rem;
+}
+
+.inline-action:hover:not(:disabled) {
+  background: var(--color-accent-soft);
+}
+
+.inline-action:disabled {
+  border-color: rgba(120, 90, 10, 0.25);
+  color: rgba(92, 79, 26, 0.5);
+  cursor: default;
+}
+
+.inline-action.inline-action--verified,
+.inline-action.inline-action--verified:disabled {
+  border-color: transparent;
+  background: #e6f4ea;
+  color: #1e7b34;
+  opacity: 1;
+}
+
+.phone-field.is-verified,
+.inline-action-field.is-verified {
+  background: #eef0f2;
+  border-color: rgba(120, 90, 10, 0.16);
+  box-shadow: none;
+}
+
+.auth-form .is-verified input:read-only {
+  color: var(--color-text);
+  cursor: default;
+}
+
+.otp-note {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: #1e7b34;
+}
+
+.otp-note--error {
+  color: #b71c1c;
+  font-weight: 600;
+}
+
+.otp-resend-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.otp-resend-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.otp-resend-link:disabled {
+  color: var(--color-primary);
+  opacity: 0.75;
+  cursor: default;
+}
+
+.auth-terms {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.15rem 0 var(--space-sm);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.auth-form .auth-terms input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.auth-terms__link {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.auth-modal__step-title {
+  margin: 0 0 var(--space-sm);
+  font-family: var(--font-ui);
+  font-size: 1.15rem;
+  color: var(--color-heading);
+}
+
+.auth-form .otp-code-field[hidden] {
+  display: none !important;
+}
+
+.auth-tabs[hidden] {
+  display: none !important;
+}
+
+/* Language switch inside the sign-in popup: a small pill tucked into the
+   top corner, left of the close button, so it never sits on the lead text. */
+.auth-modal__lang {
+  position: absolute;
+  top: 0.4rem;
+  right: 2.75rem;
+  padding: 2px;
+}
+
+.auth-modal__lang .lang-switch__opt {
+  min-height: 22px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.auth-modal__close {
+  top: 0.35rem;
+  right: 0.5rem;
+}
+
+.auth-modal__title {
+  margin-right: 7rem;
+  min-height: 1.6rem;
+}
+
+
+/* Small "WhatsApp" under Send OTP in mobile fields. */
+.inline-action--whatsapp {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 0.14rem;
+  padding-bottom: 0.1rem;
+  line-height: 1.05;
+}
+
+.inline-action__via {
+  font-size: 0.45rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #1e7b34;
+}
+
+.inline-action__via[hidden],
+.inline-action[hidden] {
+  display: none !important;
+}
+
+.inline-action:disabled .inline-action__via {
+  color: inherit;
+}
+
+/* Login: Password / OTP switch. */
+.auth-login-mode {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: var(--space-sm);
+  padding: 0.2rem;
+  border: 1px solid rgba(120, 90, 10, 0.2);
+  border-radius: 999px;
+}
+
+.auth-login-mode__btn {
+  flex: 1 1 0;
+  padding: 0.38rem 0.6rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-login-mode__btn.is-active {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.auth-form .is-hidden {
+  display: none !important;
+}
+
+/*
+ * iPhone app: no wallet, plans, prices or paid astrologer calls. Apple allows only its own
+ * In-App Purchase there (guideline 3.1.1), so everything in the app is free instead.
+ * The app adds html.saptarishi-native-ios before the page loads.
+ */
+html.saptarishi-native-ios .site-footer__connect,
+html.saptarishi-native-ios .site-footer__connect + .site-footer__meta-sep,
+html.saptarishi-native-ios #site-drawer-wallet,
+html.saptarishi-native-ios #profile-wallet,
+html.saptarishi-native-ios #profile-plan,
+html.saptarishi-native-ios #profile-usage,
+html.saptarishi-native-ios .paid-plans-note,
+html.saptarishi-native-ios #profile-add-wallet-btn,
+html.saptarishi-native-ios #profile-buy-unlimited-btn,
+html.saptarishi-native-ios #wallet-modal-overlay,
+html.saptarishi-native-ios #premium-modal-overlay {
+  display: none !important;
+}
+
+
+/* ---------- Phone header, in the side menu's saffron ----------
+   Same orange as the top of the side menu: white Saptarishi with सप्तर्षि in
+   cream under it, the menu's plum initial with a white ring, and a हिंदी | EN
+   switch whose chosen language is filled white. Rules start with body.saptarishi-page so they win over the header CSS
+   the Android app injects after this file. */
+.site-header__subtitle,
+.site-header__account-initial {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  body.saptarishi-page .site-header {
+    min-height: 76px;
+    box-sizing: border-box;
+    gap: 0 10px;
+    padding: 0 14px 0 8px !important;
+    background: #c2570b;
+    border: 0;
+    border-bottom: 0;
+    box-shadow: 0 4px 14px rgba(120, 50, 5, 0.22);
+    color: #fff;
+    font-family: "Noto Sans", system-ui, sans-serif;
+  }
+
+  body.saptarishi-page .site-header .site-header__menu-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: transparent;
+    color: #fff;
+  }
+
+  /* Three long thin lines, as tall as the Saptarishi name beside it. */
+  body.saptarishi-page .site-header .site-header__menu-btn svg {
+    width: 30px;
+    height: 30px;
+    stroke-width: 2;
+    stroke-linecap: butt;
+  }
+
+  body.saptarishi-page .site-header .site-header__menu-btn:hover,
+  body.saptarishi-page .site-header .site-header__menu-btn[aria-expanded="true"] {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  body.saptarishi-page .site-header .site-header__menu-btn:focus-visible,
+  body.saptarishi-page .site-header .site-header__account-btn:focus-visible,
+  body.saptarishi-page .site-header .lang-switch__opt:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  body.saptarishi-page .site-header .site-header__brand {
+    justify-content: center;
+    gap: 0;
+    min-width: 0;
+  }
+
+  body.saptarishi-page .site-header .site-header__logo {
+    display: block;
+    max-width: 100%;
+    overflow: visible;
+    font-family: "Cinzel Decorative", Georgia, serif;
+    font-size: 17px;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    text-overflow: clip;
+    background: none;
+    color: #fff;
+    -webkit-text-fill-color: #fff;
+    text-shadow: 0 1px 2px rgba(80, 30, 0, 0.35);
+  }
+
+  body.saptarishi-page .site-header .site-header__subtitle {
+    display: block;
+    font-family: "Noto Sans Devanagari", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #fff1e2;
+    white-space: nowrap;
+  }
+
+  body.saptarishi-page .site-header .site-header__meta {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  body.saptarishi-page .site-header .site-header__account,
+  body.saptarishi-page .site-header .site-header__account-btn {
+    max-width: none;
+  }
+
+  /* No account circle on the phone header: Profile is in the side menu. */
+  body.saptarishi-page .site-header .site-header__account {
+    display: none !important;
+  }
+
+  body.saptarishi-page .site-header .site-header__account-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    box-sizing: border-box;
+    padding: 0;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #2b1a2f;
+    color: #ffd9a8;
+    font-family: "Noto Sans", system-ui, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  body.saptarishi-page .site-header .site-header__account-btn:hover,
+  body.saptarishi-page .site-header .site-header__account-btn[aria-expanded="true"] {
+    background: #3a2540;
+  }
+
+  body.saptarishi-page .site-header .site-header__account-initial {
+    display: block;
+  }
+
+  body.saptarishi-page .site-header .site-header__account-btn #site-account-name {
+    display: none;
+  }
+
+  body.saptarishi-page .site-header .lang-switch {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    font-family: "Noto Sans", system-ui, sans-serif;
+  }
+
+  body.saptarishi-page .site-header .lang-switch .lang-switch__opt {
+    min-height: 34px;
+    height: 34px;
+    min-width: 48px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: transparent;
+    color: #fff1e2;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: none;
+  }
+
+  body.saptarishi-page .site-header .lang-switch .lang-switch__opt[data-lang-set="hi"] {
+    min-width: 56px;
+    font-family: "Noto Sans Devanagari", sans-serif;
+  }
+
+  body.saptarishi-page .site-header .lang-switch .lang-switch__opt.is-on {
+    background: #fff;
+    color: #2b1a2f;
+    font-weight: 700;
+  }
+
+  /* The switch sits on the orange header: white dots there. */
+  body.saptarishi-page .site-header .lang-switch__spin {
+    --dot-rgb: 255, 255, 255;
+  }
+}
+
+/* Small phones (under 375 px): a little tighter so the name still fits. */
+@media (max-width: 374px) {
+  body.saptarishi-page .site-header {
+    gap: 0 8px;
+    padding: 0 10px 0 6px !important;
+  }
+
+  body.saptarishi-page .site-header .site-header__logo {
+    font-size: 15px;
+  }
+
+  body.saptarishi-page .site-header .site-header__meta {
+    gap: 8px;
+  }
+
+  body.saptarishi-page .site-header .lang-switch .lang-switch__opt,
+  body.saptarishi-page .site-header .lang-switch .lang-switch__opt[data-lang-set="hi"] {
+    min-width: 0;
+    padding: 0 9px;
+  }
+}

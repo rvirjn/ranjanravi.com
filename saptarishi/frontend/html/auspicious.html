@@ -1,23 +1,32 @@
 <!DOCTYPE html>
-<!-- Copyright © 2018-2026 ranjanravi.com. All rights reserved. -->
+<!-- Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="copyright" content="ranjanravi.com">
+  <meta name="copyright" content="Raviramamangalam Group Pvt Ltd">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
   <script>(function(){var p=location.pathname,m="/frontend/html/",i=p.indexOf(m),pre=i>=0?p.slice(0,i):"";if(i<0&&!/^\/(kundali|auspicious|future|remedy|profile|login|privacy)?\/?$/.test(p))return;globalThis.SAPTARISHI_DEPLOY_PREFIX=pre;if(document.querySelector("base"))return;var b=document.createElement("base");b.href=pre+m;document.head.appendChild(b);})();</script>
-  <script src="../utils/base.js"></script>
+  <script src="../utils/base.js?v=2"></script>
   <title>Muhurta by Saptarishi</title>
   <link rel="icon" href="../images/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="../images/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="../images/favicon-192.png">
   <link rel="apple-touch-icon" href="../images/favicon-192.png">
-  <link rel="stylesheet" href="../style/styles.css?v=463">
+  <link rel="stylesheet" href="../style/styles.css?v=511">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Tiro+Devanagari+Hindi&display=swap">
+  <link rel="stylesheet" href="../style/pages-v2.css?v=3">
+  <link rel="stylesheet" href="../style/life-areas.css?v=39">
 </head>
-<body class="saptarishi-page">
+<body class="saptarishi-page v2-page muhurta-page">
   <div id="saptarishi" class="container main-shell">
 
     <section id="auspicious-options-view" class="auspicious-view" data-i18n-aria="muhurta.options" aria-label="Muhurta options">
+      <div class="life muhurta-part">
+        <div class="life-title-row">
+          <h2 class="life-title" data-i18n="muhurta.forEveryone">Muhurta for everyone</h2>
+        </div>
+        <p class="life-legend-note" data-i18n="muhurta.forEveryoneNote">Pick an event to find good dates and times. These come from the panchang and suit anyone.</p>
+      </div>
       <div class="auspicious-grid" role="list" data-i18n-aria="muhurta.categories" aria-label="Muhurta categories">
         <button class="feature-tile" type="button" data-option="Baby Birth" role="listitem">
           <span class="feature-tile__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="2.6"/><path d="M7.5 19c.8-3.2 2.4-4.8 4.5-4.8s3.7 1.6 4.5 4.8"/><path d="M16.8 7.2c1.7.4 2.9 1.7 2.9 3.4 0 2.4-2.4 4-4.2 5.1"/><path d="M7.2 7.2C5.5 7.6 4.3 8.9 4.3 10.6c0 2.4 2.4 4 4.2 5.1"/></svg></span>
@@ -56,6 +65,24 @@
           <strong data-i18n="muhurta.mundan">Mundan</strong>
         </button>
       </div>
+
+      <section id="muhurta-life" class="life muhurta-part">
+        <div id="life-timeline" class="life-timeline" data-birth="active" hidden>
+          <div class="life-title-row">
+            <h2 class="life-title"><span><span data-i18n="timeline.yourKundali">Your kundali timeline</span> <span id="life-timeline-name" class="life-timeline__name" hidden></span></span></h2>
+          </div>
+          <div class="life-controls">
+            <p class="life-legend-note" data-i18n="timeline.note">Best dasha periods ahead for each part of life. Tap a topic to open or close it.</p>
+            <button type="button" id="life-timeline-expand" class="life-expand-all" aria-pressed="true" hidden>Collapse all</button>
+          </div>
+          <p id="life-timeline-status" class="life-legend-note" role="status" aria-live="polite" hidden></p>
+          <div id="life-timeline-prompt" class="life-timeline__prompt" hidden>
+            <p id="life-timeline-prompt-text"></p>
+            <a href="kundali.html" class="life-timeline__open" data-i18n="timeline.openKundali">Open Kundali</a>
+          </div>
+          <div id="life-timeline-groups"></div>
+        </div>
+      </section>
     </section>
 
     <section id="auspicious-range-view" class="auspicious-view" hidden data-i18n-aria="muhurta.range" aria-label="Enter range details">
@@ -115,21 +142,23 @@
     </section>
   </div>
 
-  <script src="../utils/constant.js?v=91"></script>
-  <script src="../js/auth.js?v=56"></script>
+  <script src="../utils/constant.js?v=98"></script>
+  <script src="../js/auth.js?v=64"></script>
   <script src="../utils/loading.js?v=2"></script>
-  <script src="../js/auth-modal.js?v=34"></script>
-  <script src="../js/premium-modal.js?v=14"></script>
-  <script src="../js/wallet-modal.js?v=30"></script>
-  <script src="../utils/i18n.js?v=30"></script>
-  <script src="../utils/i18n-chart.js?v=21"></script>
+  <script src="../js/auth-modal.js?v=37"></script>
+  <script src="../js/premium-modal.js?v=16"></script>
+  <script src="../js/wallet-modal.js?v=39"></script>
+  <script src="../utils/i18n.js?v=65"></script>
+  <script src="../utils/i18n-chart.js?v=22"></script>
   <script src="../utils/i18n-desc.js?v=1"></script>
   <script src="../utils/i18n-sitting.js?v=2"></script>
   <script src="../utils/i18n-qa.js?v=5"></script>
-  <script src="../utils/common.js?v=125"></script>
-  <script src="../js/ask-ai.js?v=20"></script>
-  <script src="../js/kundali.js?v=441"></script>
-  <script src="../js/lord-comparison.js?v=32"></script>
+  <script src="../utils/common.js?v=139"></script>
+  <script src="../js/ask-ai.js?v=29"></script>
+  <script src="../js/kundali.js?v=458"></script>
+  <script src="../js/lord-comparison.js?v=33"></script>
   <script src="../js/auspicious.js?v=32"></script>
+  <script src="../js/life-timeline.js?v=3"></script>
+  <div id="page-end" hidden></div>
 </body>
 </html>

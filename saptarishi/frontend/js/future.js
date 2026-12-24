@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 ranjanravi.com. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
 /** Future page: favourable dasha windows from natal houses, karakas, and transit. */
 (function futurePage() {
   const C = typeof SAPTARISHI_CONSTANTS !== "undefined" ? SAPTARISHI_CONSTANTS : null;
@@ -284,6 +284,7 @@
       savedBirthList.appendChild(empty);
       return;
     }
+    const entries = [];
     filtered.forEach((view, index) => {
       const key = birthViewSelectKey(view);
       if (!key) return;
@@ -334,8 +335,10 @@
       } else {
         row.classList.add("birth-open-list__row--readonly");
       }
-      savedBirthList.appendChild(row);
+      entries.push({ view, row });
     });
+    if (CU && CU.appendBirthRows) CU.appendBirthRows(savedBirthList, entries, savedBirthSearch?.value);
+    else entries.forEach((entry) => savedBirthList.appendChild(entry.row));
   }
 
   function refreshSavedBirthDropdown() {
@@ -655,7 +658,7 @@
     clearResults();
     if (CU && CU.applyActiveBirthToForm && CU.applyActiveBirthToForm(form)) {
       birthMode = "new";
-      if (saveBirth) saveBirth.checked = false;
+      if (saveBirth) saveBirth.checked = true;
       if (form) form.dataset.activeReplay = "1";
       void loadFuture();
       return;

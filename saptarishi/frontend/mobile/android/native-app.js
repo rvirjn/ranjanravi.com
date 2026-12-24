@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 ranjanravi.com. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
 /**
  * Native Android shell: top bar, bottom nav, menu, profiles,
  * and Home / Dasha / Horoscope / Do's & Don't screens.
@@ -143,8 +143,13 @@
 
   function nativeSupportHref() {
     const path = String(window.location.pathname || "");
-    const i = path.indexOf("/frontend/");
-    const pre = i >= 0 ? path.slice(0, i) : ((AC && AC.DEPLOY_PREFIX) || "");
+    const front = path.indexOf("/frontend/");
+    if (front >= 0) return `${path.slice(0, front)}/frontend/mobile/android/support.html`;
+    const html = path.indexOf("/html/");
+    if (html >= 0) return `${path.slice(0, html)}/mobile/android/support.html`;
+    const mobile = path.indexOf("/mobile/");
+    if (mobile >= 0) return `${path.slice(0, mobile)}/mobile/android/support.html`;
+    const pre = (AC && AC.DEPLOY_PREFIX) || "";
     return `${pre}/frontend/mobile/android/support.html`;
   }
 
@@ -466,7 +471,7 @@
         <a href="${pageHref("profile.html")}" class="site-header__link site-header__profile" id="site-profile-link" data-i18n="nav.profile" hidden>Profile</a>
         <button type="button" id="site-login-btn" class="site-header__login" data-i18n="header.login" hidden>Login</button>
         <button type="button" id="site-logout-btn" class="site-header__logout" data-i18n="header.logout" hidden>Logout</button>
-        <button type="button" id="site-lang-btn" class="site-header__lang" aria-label="Switch to Hindi">हिं</button>
+        <div class="lang-switch lang-switch--compact" role="group" aria-label="Language"><button type="button" class="lang-switch__opt" data-lang-set="hi" lang="hi">हिंदी</button><button type="button" class="lang-switch__opt" data-lang-set="en" lang="en">EN</button></div>
       </div>
     `;
     header.querySelector("#app-menu-btn")?.addEventListener("click", openDrawer);
@@ -634,6 +639,10 @@
           <a class="app-user-card__name" href="${screenHref("home")}" id="app-drawer-home">${escapeHtml(displayChartName())}</a>
           <span>${chart ? "Active chart • explore houses" : "No chart yet • add birth details"}</span>
         </div>
+      </div>
+      <p class="app-menu-label">Kundali</p>
+      <div class="app-menu-list">
+        <a class="app-menu-item" href="${pageHref("kundali.html")}?section=yoga#app=kundali">${icon("stars")}<span>Yoga</span>${ICONS.chevron}</a>
       </div>
       ${aboutItems ? `<p class="app-menu-label">About your</p><div class="app-menu-list">${aboutItems}</div>` : ""}
       <p class="app-menu-label">Profile</p>
@@ -1206,7 +1215,7 @@
     if (tabOpen) tabOpen.textContent = "Open kundali";
     if (tabNew) tabNew.textContent = "New kundali";
     const submit = form.querySelector("#submit-btn");
-    if (submit) submit.textContent = "SHOW";
+    if (submit) submit.textContent = "SHOW KUNDALI";
     const nameInput = document.getElementById("birth-name");
     if (nameInput) nameInput.placeholder = "Enter Name";
 
@@ -1385,7 +1394,7 @@
     if (!document.getElementById("app-remedy-intro")) {
       const intro = document.createElement("header");
       intro.id = "app-remedy-intro";
-      intro.innerHTML = `<h1 class="app-title">Remedy</h1><p class="app-lead">Planet and ritual remedies for this birth.</p>`;
+      intro.innerHTML = `<h1 class="app-title">Dosha &amp; Remedy</h1><p class="app-lead">Doshas, and planet and ritual remedies, for this birth.</p>`;
       const form = document.getElementById("remedy-form");
       if (form) form.before(intro);
       else shell.insertBefore(intro, shell.firstChild);
@@ -1542,7 +1551,7 @@
         </a>
         <a class="app-service" href="${pageHref("remedy.html")}">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M8 12h8M12 8c2 1.4 2 6.6 0 8-2-1.4-2-6.6 0-8z"/></svg>
-          <strong>Only Remedy</strong>
+          <strong>Dosha &amp; Remedy</strong>
           <span>Planet support</span>
         </a>
         <a class="app-service" href="${pageHref("future.html")}">
@@ -1694,6 +1703,10 @@
 
   function handleBack() {
     const visible = (el) => el && !el.hidden;
+    if (global.SaptarishiKundaliQa && global.SaptarishiKundaliQa.isOpen()) {
+      global.SaptarishiKundaliQa.close();
+      return true;
+    }
     if (global.SaptarishiAuthModal && global.SaptarishiAuthModal.dismiss && global.SaptarishiAuthModal.dismiss()) {
       return true;
     }

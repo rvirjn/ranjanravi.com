@@ -43,9 +43,9 @@
         <button class="btn" id="allP"><i class="fa fa-check-square-o"></i> Mark All Present</button>
         <span class="small muted">Tap the same button again to leave a student unmarked.</span>
       </div>
-      ${d.marked ? `<div class="form-ok">Already marked by ${esc(d.marked_by)} at ${fmtTime(d.marked_on)}. You can change and submit again (WhatsApp goes only to newly absent students).</div>` : ""}
+      ${d.marked ? `<div class="form-ok">Already marked by ${esc(d.marked_by)} at ${fmtTime(d.marked_on)}. You can change and submit again${d.absent_whatsapp === false ? "" : " (WhatsApp goes only to newly absent students)"}.</div>` : ""}
       ${d.is_holiday ? '<div class="form-error">This date is a holiday or Sunday.</div>' : ""}
-      ${!isToday ? '<div class="form-error">Past date: WhatsApp alerts are sent only for today\'s attendance.</div>' : ""}
+      ${!isToday && d.absent_whatsapp !== false ? '<div class="form-error">Past date: WhatsApp alerts are sent only for today\'s attendance.</div>' : ""}
       ${card(`${d.class_label} · ${d.day}, ${fmtDate(d.date)}`, `<div id="rows">${d.students
         .map(
           (s) => `<div class="att-row" data-sid="${s.id}">
@@ -93,7 +93,7 @@
     view.querySelector("#submit").addEventListener("click", async (e) => {
       const skipped = d.students.filter((s) => !status[s.id]);
       const absent = d.students.filter((s) => status[s.id] === "A");
-      const note = absent.length && isToday ? `\n\nWhatsApp message will be sent to the parents of ${absent.length} absent student(s):\n${absent.map((s) => "- " + s.name).join("\n")}` : "";
+      const note = absent.length && isToday && d.absent_whatsapp !== false ? `\n\nWhatsApp message will be sent to the parents of ${absent.length} absent student(s):\n${absent.map((s) => "- " + s.name).join("\n")}` : "";
       const skipNote = skipped.length ? `\n\n${skipped.length} student(s) will be left unmarked.` : "";
       if (!confirm(`Submit attendance for ${d.class_label}?${skipNote}${note}`)) return;
       e.target.disabled = true;
@@ -420,7 +420,6 @@
       const dir = sortDir === "desc" ? -1 : 1;
       messages.sort((a, b) => dir * ((rank[a.status] ?? 9) - (rank[b.status] ?? 9)) || String(b.created_on || "").localeCompare(String(a.created_on || "")));
     }
-    const failed = messages.filter((m) => m.status === "failed");
     const linked = s.connected;
     const principal = ctx.role === "principal" || ctx.role === "accountant";
     const alertBanner = s.alert
@@ -473,7 +472,7 @@
           { label: "Message", render: (m) => `<div class="small pre" style="max-width:420px;max-height:90px;overflow:auto">${esc(m.text)}</div>` },
           { label: "Status", sort: "status", render: (m) => badge(m.status) + (m.error ? `<div class="small" style="color:var(--danger)">${esc(m.error)}</div>` : "") },
           { label: "", render: (m) => (m.status === "failed" ? `<button class="btn btn-light btn-sm" data-retry="${m.id}">Retry</button>` : "") },
-        ], messages, { empty: "No WhatsApp messages yet.", emptyIcon: "fa-whatsapp", sort: { key: sortKey, dir: sortDir } })}`, { icon: "fa-list", flush: true, actions: `${failed.length ? `<button type="button" class="btn btn-sm" id="retryFailed"><i class="fa fa-repeat"></i> Retry failed (${failed.length})</button> ` : ""}<button type="button" class="btn btn-light btn-sm" id="refreshLog"><i class="fa fa-refresh"></i> Refresh</button>` })}`;
+        ], messages, { empty: "No WhatsApp messages yet.", emptyIcon: "fa-whatsapp", sort: { key: sortKey, dir: sortDir } })}`, { icon: "fa-list", flush: true, actions: `<button type="button" class="btn btn-light btn-sm" id="refreshLog"><i class="fa fa-refresh"></i> Refresh</button>` })}`;
 
     const reload = () => whatsappPage(view, ctx, filter);
     const on = (id, fn) => view.querySelector(id) && view.querySelector(id).addEventListener("click", fn);
@@ -587,21 +586,6 @@
       reload();
     }));
     view.querySelectorAll("[data-retry]").forEach((b) => b.addEventListener("click", async () => (await run(() => MPS.post(`/whatsapp/retry/${b.dataset.retry}`))) && reload()));
-    on("#retryFailed", async () => {
-      if (!confirm(`Retry ${failed.length} failed message(s)?`)) return;
-      let ok = 0;
-      let bad = 0;
-      for (const m of failed) {
-        try {
-          await MPS.post(`/whatsapp/retry/${m.id}`);
-          ok += 1;
-        } catch (e) {
-          bad += 1;
-        }
-      }
-      UI.toast(bad ? `${ok} queued, ${bad} could not be retried` : `${ok} message(s) queued again`);
-      reload();
-    });
     const waiting = linked && (o.messages || []).some((m) => m.status === "queued");
     if (waiting || (!linked && s.state !== "offline")) {
       clearTimeout(whatsappPage.timer);

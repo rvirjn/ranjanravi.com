@@ -18,7 +18,7 @@
         <button class="btn" id="checkoutBtn" type="button"><i class="fa fa-sign-out"></i> Check out</button>
         <p class="small muted" style="margin-top:8px">${note}</p>`;
     } else if (c.checkin_block === "before") {
-      action = `<p style="margin:0">Check-in is not allowed before school timing.</p>`;
+      action = `<p style="margin:0">${c.checkin_opens ? `Check-in opens at ${fmtTime(c.checkin_opens)}.` : "Check-in is not allowed before school timing."}</p>`;
     } else if (c.checkin_open === false) {
       action = `<p style="margin:0">Check-in is not allowed after school closing time.</p>`;
     } else {
@@ -120,7 +120,7 @@
         <span class="small muted">Tap the same button again to leave a teacher unmarked.</span></div>
       ${d.marked ? `<div class="form-ok">Already marked at ${fmtTime(d.marked_on)}. You can change and submit again.</div>` : ""}
       ${d.is_holiday ? '<div class="form-error">This date is a holiday or Sunday.</div>' : ""}
-      ${d.school_open_time ? `<p class="small muted">School time ${fmtTime(d.school_open_time)} – ${fmtTime(d.school_close_time)}. In and out times come from teacher check-in.</p>` : ""}
+      ${d.school_open_time ? `<p class="small muted">School time ${fmtTime(d.school_open_time)} – ${fmtTime(d.school_close_time)}.${d.teacher_time ? ` Teachers are late after ${fmtTime(d.teacher_time)}; check-in opens ${fmtTime(d.checkin_opens)}.` : ""} In and out times come from teacher check-in.</p>` : ""}
       ${card(`Teachers · ${d.day}, ${fmtDate(d.date)}`, d.teachers
         .map((t) => `<div class="att-row" data-sid="${t.id}"><div class="att-name"><div class="avatar" style="width:36px;height:36px;background:var(--info-bg);color:var(--info)">${UI.avatar(t.name, t.photo)}</div>
           <div><b>${esc(t.name)}</b><div class="small muted">${esc(t.employee_id)} &middot; ${esc(t.designation || "")}${t.on_leave ? ` &middot; ${badge("On approved leave", "warn")}` : ""}</div>
@@ -987,31 +987,39 @@
     const today = new Date().toLocaleDateString("en-US", { weekday: "long" });
     const numbers = [...new Set(mine.map((p) => p.period))].sort((a, b) => a - b);
     const times = {};
-    mine.forEach((p) => (times[p.period] = `${fmtTime(p.start)} - ${fmtTime(p.end)}`));
+    const starts = {};
+    const pausedNumbers = new Set(mine.filter((p) => p.paused).map((p) => p.period));
+    mine.forEach((p) => {
+      if (times[p.period] && p.paused) return;
+      times[p.period] = `${fmtTime(p.start)} - ${fmtTime(p.end)}`;
+      starts[p.period] = String(p.start || "").slice(0, 5);
+    });
+    const marks = (p) => (p.paused ? ` ${badge("Paused", "neutral")}` : "") + (p.saturday_off ? ` ${badge("Not on Saturday", "warn")}` : "");
     const cell = (day, n) => {
       const p = mine.find((x) => x.day === day && x.period === n);
       if (!p) return `<td class="slot ${day === today ? "today" : ""}"><span class="muted">-</span></td>`;
-      return `<td class="slot ${day === today ? "today" : ""}"><b>${esc(p.subject)}</b><span>${esc(p.class_label)}</span>
+      return `<td class="slot ${day === today ? "today" : ""} ${p.paused || p.saturday_off ? "paused" : ""}"><b>${esc(p.subject)}</b><span>${esc(p.class_label)}</span>${marks(p)}
         <div class="btn-group" style="margin-top:6px;justify-content:center">
-          <button class="btn btn-light btn-sm" data-edit="${esc(p.id)}" title="Edit"><i class="fa fa-pencil"></i></button>
+          ${p.paused ? "" : `<button class="btn btn-light btn-sm" data-edit="${esc(p.id)}" title="Edit"><i class="fa fa-pencil"></i></button>`}
           <button class="btn btn-light btn-sm" data-del="${esc(p.id)}" title="Remove"><i class="fa fa-trash"></i></button>
         </div></td>`;
     };
+    const gridRows = UI.withLunch(numbers, starts, d,
+      (n) => `<tr><td class="period-col"><b>Period ${n}</b>${pausedNumbers.has(n) && !mine.some((p) => p.period === n && !p.paused) ? "Paused" : times[n]}</td>${d.days.map((day) => cell(day, n)).join("")}</tr>`,
+      (label) => `<tr class="lunch-row"><td class="period-col"><b>Lunch</b>${label}</td><td colspan="${d.days.length}"><b>Lunch</b></td></tr>`);
     const grid = numbers.length
       ? `<div class="table-wrap"><table class="table timetable"><thead><tr><th>Time</th>${d.days
-          .map((day) => `<th class="${day === today ? "today" : ""}">${esc(day)}</th>`).join("")}</tr></thead><tbody>${numbers
-          .map((n) => `<tr><td class="period-col"><b>Period ${n}</b>${times[n]}</td>${d.days.map((day) => cell(day, n)).join("")}</tr>`)
-          .join("")}</tbody></table></div>`
+          .map((day) => `<th class="${day === today ? "today" : ""}">${esc(day)}</th>`).join("")}</tr></thead><tbody>${gridRows}</tbody></table></div>`
       : empty(teacherId ? "No periods for this teacher yet. Add the first one." : "No periods yet. Add the first one.", "fa-clock-o");
     const list = table(
       [
         { label: "Teacher", render: (p) => `<b>${esc(p.teacher_name)}</b>` },
         { label: "Day", key: "day" },
-        { label: "Period", render: (p) => `Period ${p.period}`, className: "nowrap" },
-        { label: "Time", render: (p) => `${fmtTime(p.start)} - ${fmtTime(p.end)}`, className: "nowrap" },
+        { label: "Period", render: (p) => `Period ${p.period}${marks(p)}`, className: "nowrap" },
+        { label: "Time", render: (p) => (p.paused ? '<span class="muted">Paused</span>' : `${fmtTime(p.start)} - ${fmtTime(p.end)}`), className: "nowrap" },
         { label: "Class", key: "class_label" },
         { label: "Subject", render: (p) => esc(p.subject) },
-        { label: "", className: "right nowrap", render: (p) => `<button class="btn btn-light btn-sm" data-edit="${esc(p.id)}" title="Edit"><i class="fa fa-pencil"></i></button>
+        { label: "", className: "right nowrap", render: (p) => `${p.paused ? "" : `<button class="btn btn-light btn-sm" data-edit="${esc(p.id)}" title="Edit"><i class="fa fa-pencil"></i></button>`}
           <button class="btn btn-light btn-sm" data-del="${esc(p.id)}" title="Remove"><i class="fa fa-trash"></i></button>` },
       ],
       mine,
@@ -1021,7 +1029,7 @@
       <div class="toolbar"><div class="filters">
         <label style="margin:0">Teacher</label>
         <select id="teacher"><option value="">All teachers</option>${d.teachers.map((t) => `<option value="${esc(t.id)}" ${t.id === teacherId ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
-      </div><span class="small muted">${d.assembly_from && d.assembly_to ? `Assembly ${fmtTime(d.assembly_from)} – ${fmtTime(d.assembly_to)}. Periods start at ${fmtTime(d.assembly_to)} or later.` : "Set the assembly timing on the school before adding a period."} Students see the periods of their own class.</span></div>
+      </div><span class="small muted">${d.assembly_from && d.assembly_to ? `${UI.dayNote(d)}${d.lunch_from ? ` · Lunch ${fmtTime(d.lunch_from)} - ${fmtTime(d.lunch_to)}` : ""}. ${(d.bell || []).length ? `Period times come from the school's ${esc(d.timing_name || "")} timing.` : `Periods start at ${fmtTime(d.assembly_to)} or later.`}` : "Set the assembly timing on the school before adding a period."} Students see the periods of their own class.</span></div>
       ${card(teacher ? teacher.name : `All teachers (${mine.length})`, teacherId ? grid : list, {
         icon: "fa-clock-o", flush: true,
         actions: '<button class="btn btn-sm" id="add"><i class="fa fa-plus"></i> Add Period</button>',
@@ -1054,10 +1062,13 @@
       teachers.unshift({ id: period.teacher_id, name: period.teacher_name || period.teacher_id });
     }
     const classId = period.class_id || d.classes[0].id;
-    const known = d.periods.find((p) => p.period === Number(period.period || 1) && p.id !== period.id);
-    const start = String(period.start || (known && known.start) || "").slice(0, 5);
-    const end = String(period.end || (known && known.end) || "").slice(0, 5);
-    const afterAssembly = d.assembly_to ? `Must start when assembly ends (${fmtTime(d.assembly_to)}) or later.` : "Set the assembly timing on the school first.";
+    const bellSlot = (n) => (d.bell || []).find((b) => String(b.period) === String(n));
+    const known = bellSlot(period.period || 1) || d.periods.find((p) => !p.paused && p.period === Number(period.period || 1) && p.id !== period.id);
+    const start = String((known && known.start) || period.start || "").slice(0, 5);
+    const end = String((known && known.end) || period.end || "").slice(0, 5);
+    const afterAssembly = (d.bell || []).length
+      ? "Period times come from the school timing. A new period number must fit between the others."
+      : d.assembly_to ? `Must start when assembly ends (${fmtTime(d.assembly_to)}) or later.` : "Set the assembly timing on the school first.";
     const subjectsOf = (id) => {
       const cls = d.classes.find((c) => c.id === id);
       return (cls && cls.subjects) || [];
@@ -1094,12 +1105,19 @@
     };
     form.class_id.addEventListener("change", paintSubjects);
     paintSubjects();
+    const lockTimes = () => {
+      const fixed = bellSlot(form.period.value);
+      form.start.readOnly = !!fixed;
+      form.end.readOnly = !!fixed;
+      return fixed;
+    };
     form.period.addEventListener("change", () => {
-      const match = d.periods.find((p) => String(p.period) === form.period.value && p.id !== period.id);
+      const match = lockTimes() || d.periods.find((p) => !p.paused && String(p.period) === form.period.value && p.id !== period.id);
       if (!match) return;
       form.start.value = String(match.start).slice(0, 5);
       form.end.value = String(match.end).slice(0, 5);
     });
+    lockTimes();
   }
 
   const selectHtml = (id, options) =>

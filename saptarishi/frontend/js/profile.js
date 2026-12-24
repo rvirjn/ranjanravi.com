@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 ranjanravi.com. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
 /** Profile view and edit page (admin send-coupon). */
 
 (function profilePage(global) {
@@ -211,7 +211,7 @@
 
     const C = typeof SAPTARISHI_CONSTANTS !== "undefined" ? SAPTARISHI_CONSTANTS : null;
     const queryCharge = C?.BIRTH_CHARGE_INR ?? C?.QUERY_CHARGE_INR ?? 51;
-    const freeLimit = C?.FREE_BIRTHS_PER_USER ?? 2;
+    const freeLimit = C?.FREE_BIRTHS_PER_USER ?? 1;
     const bal =
       AUTH.getWalletBalance
         ? AUTH.getWalletBalance(usage || profile)
@@ -261,9 +261,10 @@
         plansNoteEl.textContent = CU.paidPlanNote();
       } else {
         plansNoteEl.textContent =
-          `Free Plan: ${freeLimit} births free, with kundali and remedies\n` +
-          `Basic Plan: ₹${queryCharge} per birth after that (pay once; reopening is free)\n` +
-          `Unlimited Plan: ₹${C?.PREMIUM_UNLIMITED_AMOUNT_INR ?? 599} per month: unlimited kundali, remedy, prediction, and Muhurta`;
+          `Free Plan: ${freeLimit} birth date free, with kundali and remedies\n` +
+          `Basic Plan: ₹${queryCharge} for each new birth date after that (pay once; that date and place then open free with any time)\n` +
+          `Unlimited Plan: ₹${C?.PREMIUM_UNLIMITED_AMOUNT_INR ?? 599} per month: unlimited kundali, remedy, prediction, Muhurta and Ask Granth\n` +
+          `Ask Granth: ₹${C?.ASK_GRANTH_ANSWER_CHARGE_INR ?? 51} for ${C?.ASK_GRANTH_ANSWERS_PER_CHARGE ?? 3} answers found in the books, taken only when found`;
       }
     }
 
@@ -312,6 +313,9 @@
     if (formUtils().writePhoneField) formUtils().writePhoneField(mobileInput, profile.mobile || "");
     else mobileInput.value = profile.mobile || "";
     document.getElementById("profile-email").value = profile.email || "";
+    savedContact.mobile = readMobileEntry().stored;
+    savedContact.email = String(profile.email || "").trim().toLowerCase();
+    resetContactCodes();
     const lifeEl = document.getElementById("profile-life-events");
     const lifeKey = C?.LIFE_EVENTS_FIELD_KEY || "Give 3 major life events with dates";
     if (lifeEl) lifeEl.value = profile[lifeKey] || profile.life_events || "";
@@ -746,45 +750,281 @@
     await loadProfileData();
   }
 
+  // --- Changing the mobile or the email needs a code sent to the new one ---
+  // Save sends the codes, the user verifies each one, and the profile is saved once all are verified.
+
+  const CONTACT_CHANNELS = ["mobile", "email"];
+  const savedContact = { mobile: "", email: "" };
+  const contactCodes = { mobile: newContactCode(), email: newContactCode() };
+  let profileBusy = false;
+
+  function newContactCode() {
+    return { target: "", sent: false, proof: "", busy: false, waitUntil: 0, timer: null };
+  }
+
+  function readMobileEntry() {
+    const input = document.getElementById("profile-mobile");
+    return formUtils().readPhoneField
+      ? formUtils().readPhoneField(input)
+      : { dial: "91", local: input.value, stored: input.value };
+  }
+
+  function readProfileValues() {
+    const lifeEl = document.getElementById("profile-life-events");
+    return {
+      name: document.getElementById("profile-name").value,
+      mobile: readMobileEntry(),
+      email: String(document.getElementById("profile-email").value || "").trim(),
+      lifeEvents: lifeEl ? lifeEl.value : ""
+    };
+  }
+
+  /** The new mobile or email, or "" when it is unchanged (or the email is removed, which needs no code). */
+  function changedTarget(channel, values) {
+    if (channel === "mobile") {
+      return values.mobile.stored && values.mobile.stored !== savedContact.mobile ? values.mobile.stored : "";
+    }
+    const email = values.email.toLowerCase();
+    return email && email !== savedContact.email ? values.email : "";
+  }
+
+  function contactEls(channel) {
+    const q = (sel) => form.querySelector(sel);
+    return {
+      note: q(`[data-profile-otp-note="${channel}"]`),
+      row: q(`[data-profile-otp-row="${channel}"]`),
+      code: q(`#profile-${channel}-otp`),
+      verify: q(`[data-profile-otp-verify="${channel}"]`),
+      resend: q(`[data-profile-otp-resend="${channel}"]`)
+    };
+  }
+
+  function showContactNote(channel, message, isError) {
+    const note = contactEls(channel).note;
+    if (!note) return;
+    note.textContent = message || "";
+    note.hidden = !message;
+    note.classList.toggle("otp-note--error", Boolean(isError));
+  }
+
+  function contactWait(state) {
+    return Math.max(0, Math.ceil((state.waitUntil - Date.now()) / 1000));
+  }
+
+  function syncContactCode(channel) {
+    const state = contactCodes[channel];
+    const els = contactEls(channel);
+    if (els.row) els.row.hidden = !state.sent || Boolean(state.proof);
+    if (els.verify) els.verify.disabled = profileBusy || state.busy;
+    if (els.code) els.code.disabled = profileBusy;
+    if (els.resend) {
+      const wait = contactWait(state);
+      els.resend.textContent = wait > 0 ? ptf("auth.otpResendIn", { s: wait }) : pt("auth.otpResendNow");
+      els.resend.disabled = profileBusy || state.busy || wait > 0;
+    }
+  }
+
+  function startContactWait(channel, seconds) {
+    const state = contactCodes[channel];
+    state.waitUntil = Date.now() + Math.max(0, Number(seconds) || 0) * 1000;
+    if (state.timer) clearInterval(state.timer);
+    state.timer = setInterval(() => {
+      if (contactWait(state) <= 0) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+      syncContactCode(channel);
+    }, 1000);
+    syncContactCode(channel);
+  }
+
+  function resetContactCode(channel) {
+    const state = contactCodes[channel];
+    if (state.timer) clearInterval(state.timer);
+    contactCodes[channel] = newContactCode();
+    const els = contactEls(channel);
+    if (els.code) els.code.value = "";
+    showContactNote(channel, "");
+    syncContactCode(channel);
+  }
+
+  function resetContactCodes() {
+    if (!form) return;
+    CONTACT_CHANNELS.forEach(resetContactCode);
+  }
+
+  function setProfileBusy(busy) {
+    profileBusy = busy;
+    form.querySelectorAll("input, textarea, button").forEach((el) => {
+      el.disabled = busy;
+    });
+    if (!busy) CONTACT_CHANNELS.forEach(syncContactCode);
+  }
+
+  /** Channels whose new value is not verified yet. */
+  function unverifiedChannels(values) {
+    return CONTACT_CHANNELS.filter((channel) => {
+      const target = changedTarget(channel, values);
+      const state = contactCodes[channel];
+      return target && !(state.proof && state.target === target);
+    });
+  }
+
+  async function sendContactCode(channel, target) {
+    const state = contactCodes[channel];
+    state.busy = true;
+    syncContactCode(channel);
+    try {
+      const payload = await AUTH.sendProfileCode(channel, target);
+      state.target = target;
+      state.sent = true;
+      state.proof = "";
+      let message = payload.message || pt("auth.otpSentShort");
+      if (payload.dev_otp) message = `${message} ${payload.dev_otp}`;
+      showContactNote(channel, message, false);
+      startContactWait(channel, payload.resend_after);
+      const code = contactEls(channel).code;
+      if (code) code.value = "";
+      return true;
+    } catch (err) {
+      const retry = err && err.payload && err.payload.retry_after;
+      if (retry) startContactWait(channel, retry);
+      showContactNote(channel, (err && err.message) || "Could not send the code", true);
+      return false;
+    } finally {
+      state.busy = false;
+      syncContactCode(channel);
+    }
+  }
+
+  async function saveProfile(values) {
+    setProfileBusy(true);
+    if (LOADING) {
+      LOADING.startStatusLoadingIndicator(statusEl);
+    } else {
+      showStatus("Saving…", false);
+    }
+    try {
+      const payload = await AUTH.updateProfile(values.name, values.mobile.stored, values.email, values.lifeEvents, {
+        mobile: contactCodes.mobile.proof,
+        email: contactCodes.email.proof
+      });
+      renderProfileSummary(payload.profile || {}, payload.usage || payload.user || {});
+      populateProfileForm(payload.profile || {});
+      showStatus(payload.message || "Profile updated.", false);
+    } catch (err) {
+      showStatus(err.message || "Could not update profile", true);
+    } finally {
+      setProfileBusy(false);
+    }
+  }
+
+  async function verifyContactCode(channel) {
+    const state = contactCodes[channel];
+    if (profileBusy || state.busy || !state.sent || state.proof) return;
+    const codeInput = contactEls(channel).code;
+    const otp = String((codeInput && codeInput.value) || "").replace(/\D/g, "");
+    if (otp.length !== 6) {
+      showContactNote(channel, pt("auth.otpEnterSix"), true);
+      return;
+    }
+    state.busy = true;
+    syncContactCode(channel);
+    try {
+      const payload = await AUTH.verifySignupCode(channel, state.target, otp);
+      state.proof = payload.proof || "";
+      if (state.timer) clearInterval(state.timer);
+      state.timer = null;
+      showContactNote(channel, pt("auth.verified"), false);
+    } catch (err) {
+      showContactNote(channel, (err && err.message) || "Could not verify the code", true);
+      return;
+    } finally {
+      state.busy = false;
+      syncContactCode(channel);
+    }
+    const values = readProfileValues();
+    const left = unverifiedChannels(values);
+    if (left.length) {
+      showStatus(pt(left[0] === "mobile" ? "profile.verifyMobileToSave" : "profile.verifyEmailToSave"), false);
+      return;
+    }
+    await saveProfile(values);
+  }
+
   if (form) {
+    CONTACT_CHANNELS.forEach((channel) => {
+      const els = contactEls(channel);
+      if (els.verify) els.verify.addEventListener("click", () => verifyContactCode(channel));
+      if (els.code) {
+        els.code.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            verifyContactCode(channel);
+          }
+        });
+      }
+      if (els.resend) {
+        els.resend.addEventListener("click", () => {
+          const state = contactCodes[channel];
+          if (!profileBusy && !state.busy && state.target && contactWait(state) <= 0) {
+            sendContactCode(channel, state.target);
+          }
+        });
+      }
+      // Editing the field again drops a code sent to the old value.
+      const input = document.getElementById(`profile-${channel}`);
+      if (input) {
+        input.addEventListener("input", () => {
+          const state = contactCodes[channel];
+          if (state.target && changedTarget(channel, readProfileValues()) !== state.target) {
+            resetContactCode(channel);
+          }
+        });
+      }
+    });
+
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const name = document.getElementById("profile-name").value;
-      const mobileInput = document.getElementById("profile-mobile");
-      const mobile = formUtils().readPhoneField
-        ? formUtils().readPhoneField(mobileInput)
-        : { dial: "91", local: mobileInput.value, stored: mobileInput.value };
-      const email = document.getElementById("profile-email").value;
-      const lifeEvents = document.getElementById("profile-life-events")
-        ? document.getElementById("profile-life-events").value
-        : "";
+      if (profileBusy) return;
+      const values = readProfileValues();
       const profileError = formUtils().validateProfileInput
-        ? formUtils().validateProfileInput(name, mobile.local, email, lifeEvents, mobile.dial)
+        ? formUtils().validateProfileInput(values.name, values.mobile.local, values.email, values.lifeEvents, values.mobile.dial)
         : null;
       if (profileError) {
         showStatus(profileError, true);
         return;
       }
-      form.querySelectorAll("input, textarea, button").forEach((el) => {
-        el.disabled = true;
-      });
-      if (LOADING) {
-        LOADING.startStatusLoadingIndicator(statusEl);
-      } else {
-        showStatus("Saving…", false);
+      const pending = unverifiedChannels(values);
+      if (!pending.length) {
+        await saveProfile(values);
+        return;
       }
-
+      setProfileBusy(true);
+      showStatus("");
+      let anySent = false;
       try {
-        const payload = await AUTH.updateProfile(name, mobile.stored, email, lifeEvents);
-        renderProfileSummary(payload.profile || {}, payload.usage || payload.user || {});
-        populateProfileForm(payload.profile || {});
-        showStatus(payload.message || "Profile updated.", false);
-      } catch (err) {
-        showStatus(err.message || "Could not update profile", true);
+        for (const channel of pending) {
+          const target = changedTarget(channel, values);
+          const state = contactCodes[channel];
+          // A code already sent to this value can still be used; send again only when allowed.
+          if (state.sent && state.target === target && contactWait(state) > 0) {
+            anySent = true;
+            continue;
+          }
+          if (await sendContactCode(channel, target)) anySent = true;
+        }
       } finally {
-        form.querySelectorAll("input, textarea, button").forEach((el) => {
-          el.disabled = false;
-        });
+        setProfileBusy(false);
+      }
+      if (anySent) {
+        const both = pending.length > 1;
+        showStatus(
+          pt(both ? "profile.verifyBothToSave" : pending[0] === "mobile" ? "profile.verifyMobileToSave" : "profile.verifyEmailToSave"),
+          false
+        );
+        const first = contactEls(pending[0]).code;
+        if (first) window.requestAnimationFrame(() => first.focus());
       }
     });
   }

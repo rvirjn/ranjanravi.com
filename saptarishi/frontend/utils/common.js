@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 ranjanravi.com. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
 /**
  * Common UI for all pages: header, footer, view counter, and optional login popup.
  */
@@ -155,7 +155,7 @@
     return (
       validatePersonName(name) ||
       validateMobileNumber(mobile, dialCode) ||
-      validateEmailAddress(email) ||
+      (String(email || "").trim() ? validateEmailAddress(email) : null) ||
       validateLifeEvents(lifeEvents)
     );
   }
@@ -220,10 +220,13 @@
 
   function paidPlanNote() {
     return tf("profile.plans", {
-      free: AC.FREE_BIRTHS_PER_USER ?? 2,
+      free: AC.FREE_BIRTHS_PER_USER ?? 1,
       basic: AC.BIRTH_CHARGE_INR ?? AC.QUERY_CHARGE_INR ?? 51,
       advance: AC.PREMIUM_UNLIMITED_AMOUNT_INR ?? 599,
-      duration: unlimitedAccessDurationLabel(AC.PREMIUM_UNLIMITED_MONTHS)
+      duration: unlimitedAccessDurationLabel(AC.PREMIUM_UNLIMITED_MONTHS),
+      askCharge: AC.ASK_GRANTH_ANSWER_CHARGE_INR ?? 51,
+      askAnswers: AC.ASK_GRANTH_ANSWERS_PER_CHARGE ?? 3,
+      askGeneral: AC.ASK_GRANTH_GENERAL_FREE ?? 5
     });
   }
 
@@ -910,15 +913,6 @@
     return `<svg class="site-drawer__icon" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   }
 
-  function avatarInitials(user) {
-    const source = String((user && (user.name || user.mobile)) || "Saptarishi").trim();
-    const parts = source.split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) {
-      return `${parts[0].charAt(0)}${parts[1].charAt(0)}`.toUpperCase();
-    }
-    return source.slice(0, 2).toUpperCase();
-  }
-
   function firstNameWord(name) {
     const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
     return parts[0] || "";
@@ -929,8 +923,10 @@
     if (!drawer) return;
     const nameEl = drawer.querySelector("#site-drawer-name");
     const metaEl = drawer.querySelector("#site-drawer-meta");
-    const avatarEl = drawer.querySelector("#site-drawer-avatar");
     const loginLink = drawer.querySelector("#site-drawer-login");
+    const logoutLink = drawer.querySelector("#site-drawer-logout");
+    const walletEl = drawer.querySelector("#site-drawer-wallet");
+    const balanceEl = drawer.querySelector("#site-drawer-balance");
     if (nameEl) {
       if (user) {
         nameEl.removeAttribute("data-i18n");
@@ -940,29 +936,48 @@
         nameEl.textContent = t("drawer.guest");
       }
     }
-    if (avatarEl) avatarEl.textContent = avatarInitials(user);
     if (metaEl) {
-      if (user) {
-        const bal =
-          AUTH && AUTH.getWalletBalance
-            ? AUTH.getWalletBalance(usage || user)
-            : Number(usage?.wallet_balance_inr) || 0;
-        metaEl.removeAttribute("data-i18n");
-        metaEl.textContent = tf("drawer.wallet", { amount: bal });
-      } else {
-        metaEl.setAttribute("data-i18n", "drawer.signIn");
-        metaEl.textContent = t("drawer.signIn");
-      }
+      const key = user ? "drawer.viewProfile" : "drawer.signIn";
+      metaEl.setAttribute("data-i18n", key);
+      metaEl.textContent = t(key);
+    }
+    if (walletEl) walletEl.hidden = !user;
+    if (balanceEl && user) {
+      const bal =
+        AUTH && AUTH.getWalletBalance
+          ? AUTH.getWalletBalance(usage || user)
+          : Number(usage?.wallet_balance_inr) || 0;
+      balanceEl.textContent = `₹${bal}`;
     }
     if (loginLink) loginLink.hidden = Boolean(user);
+    if (logoutLink) logoutLink.hidden = !user;
+  }
+
+  // Bump when the drawer markup changes, so an older drawer already in the page is replaced.
+  const DRAWER_VERSION = "marigold-1";
+
+  /** ``href`` is for a service that opens part of another page, such as Yoga & Dosha on the kundali. */
+  function drawerService(page, iconPaths, titleKey, titleEn, subKey, subEn, href) {
+    const file = page === "muhurta" ? "auspicious" : page;
+    const [hrefFile, query] = String(href || "").split("?");
+    const target = href ? `${navHref(hrefFile)}?${query}` : navHref(`${file}.html`);
+    const pageAttr = href ? "" : ` data-page="${file}"`;
+    return `
+          <a href="${target}" class="site-drawer__link site-drawer__service site-drawer__service--${page}"${pageAttr}>
+            <span class="site-drawer__service-icon">${drawerIcon(iconPaths)}</span>
+            <span class="site-drawer__service-text">
+              <span class="site-drawer__service-title" data-i18n="${titleKey}">${titleEn}</span>
+              <span class="site-drawer__service-sub" data-i18n="${subKey}">${subEn}</span>
+            </span>
+          </a>`;
   }
 
   function ensureSiteDrawer(header) {
     if (isNativeAppShell() || !header) return null;
     let drawer = document.getElementById("site-drawer");
-    // The Android app injects an older drawer (Kundali / Remedy / Auspicious)
-    // before this script runs. Replace that menu with the current one.
-    if (drawer && !drawer.querySelector('[data-page="future"]')) {
+    // The Android app can inject an older drawer before this script runs. Replace any
+    // drawer that is not this version with the current one.
+    if (drawer && drawer.getAttribute("data-drawer-version") !== DRAWER_VERSION) {
       drawer.remove();
       drawer = null;
     }
@@ -971,54 +986,68 @@
     drawer = document.createElement("div");
     drawer.id = "site-drawer";
     drawer.className = "site-drawer";
+    drawer.setAttribute("data-drawer-version", DRAWER_VERSION);
     drawer.setAttribute("aria-hidden", "true");
     drawer.innerHTML = `
       <button type="button" class="site-drawer__backdrop" id="site-drawer-backdrop" tabindex="-1" data-i18n-aria="menu.close" aria-label="Close menu"></button>
       <div class="site-drawer__panel" role="dialog" aria-modal="true" aria-label="Menu" data-i18n-aria="aria.menu">
-        <a class="site-drawer__user" id="site-drawer-user" href="${navHref("profile.html")}">
-          <span class="site-drawer__avatar" id="site-drawer-avatar">S</span>
-          <div class="site-drawer__user-text">
-            <strong class="site-drawer__user-name" id="site-drawer-name" data-i18n="drawer.guest">Guest</strong>
-            <span class="site-drawer__user-meta" id="site-drawer-meta" data-i18n="drawer.signIn">Sign in to save charts</span>
+        <div class="site-drawer__hero">
+          <div class="site-drawer__hero-top">
+            <a class="site-drawer__user" id="site-drawer-user" href="${navHref("profile.html")}">
+              <span class="site-drawer__avatar" id="site-drawer-avatar" aria-hidden="true"></span>
+              <span class="site-drawer__user-text">
+                <strong class="site-drawer__user-name" id="site-drawer-name" data-i18n="drawer.guest">Guest</strong>
+                <span class="site-drawer__user-meta" id="site-drawer-meta" data-i18n="drawer.signIn">Sign in to save charts</span>
+              </span>
+            </a>
+            <button type="button" class="site-drawer__close" id="site-drawer-close" data-i18n-aria="menu.close" aria-label="Close menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            </button>
           </div>
-        </a>
-        <nav class="site-drawer__nav" aria-label="Pages" data-i18n-aria="aria.pages">
-          <a href="${navHref("kundali.html")}" class="site-drawer__link" data-page="kundali">
-            ${drawerIcon('<circle cx="12" cy="12" r="9"></circle><path d="M12 3v18M3 12h18"></path>')}
-            <span data-i18n="nav.kundali">Full Kundali</span>
-          </a>
-          <a href="${navHref("remedy.html")}" class="site-drawer__link" data-page="remedy">
-            ${drawerIcon('<path d="M5 19c8-1 14-8 14-15-7 1-14 6-14 15z"></path><path d="M8 14c2.2-2 5.2-4.2 9-5.2"></path>')}
-            <span data-i18n="nav.remedy">Only Remedy</span>
-          </a>
-          <a href="${navHref("future.html")}" class="site-drawer__link" data-page="future">
-            ${drawerIcon('<path d="M5 19l7-14 7 14"></path><path d="M8.5 13h7"></path>')}
-            <span data-i18n="nav.prediction">Timeline</span>
-          </a>
-          <a href="${navHref("auspicious.html")}" class="site-drawer__link" data-page="auspicious">
-            ${drawerIcon('<rect x="3.5" y="5" width="17" height="15.5" rx="2"></rect><path d="M8 3v4M16 3v4M3.5 10h17"></path>')}
-            <span data-i18n="nav.muhurta">Muhurta</span>
-          </a>
+          <div class="site-drawer__wallet" id="site-drawer-wallet" hidden>
+            <span class="site-drawer__wallet-text">
+              <span class="site-drawer__wallet-label" data-i18n="drawer.walletBalance">Wallet balance</span>
+              <strong class="site-drawer__wallet-amount" id="site-drawer-balance">₹0</strong>
+            </span>
+            <button type="button" class="site-drawer__add" id="site-drawer-add-money">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+              <span data-i18n="drawer.addMoney">Add money</span>
+            </button>
+          </div>
+        </div>
+        <nav class="site-drawer__services" aria-label="Pages" data-i18n-aria="aria.pages">
+          ${drawerService("kundali", '<rect x="3.5" y="3.5" width="17" height="17" rx="2"></rect><path d="M3.5 3.5l17 17M20.5 3.5l-17 17M12 3.5L3.5 12 12 20.5 20.5 12z"></path>', "nav.kundali", "Full Kundali", "drawer.kundaliSub", "Birth chart and planets")}
+          ${drawerService("remedy", '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"></path><path d="M5 19l7-7"></path>', "nav.remedy", "Dosha & Remedy", "drawer.remedySub", "Doshas and remedies for your planets")}
+          ${drawerService("yoga", '<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"></path>', "nav.yoga", "Yoga", "drawer.yogaSub", "Yogas in your chart", "kundali.html?section=yoga")}
+          ${drawerService("muhurta", '<rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M8 3v4M16 3v4M4 10h16"></path>', "nav.muhurta", "Muhurta", "drawer.muhurtaSub", "Find a good time")}
         </nav>
         <nav class="site-drawer__nav" aria-label="Account" data-i18n-aria="aria.account">
           <a href="${navHref("profile.html")}" class="site-drawer__link" data-page="profile">
-            ${drawerIcon('<circle cx="12" cy="8" r="3.2"></circle><path d="M5 19.2c.8-3.4 3.4-5.1 7-5.1s6.2 1.7 7 5.1"></path>')}
+            ${drawerIcon('<circle cx="12" cy="8" r="4"></circle><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"></path>')}
             <span data-i18n="nav.profile">Profile</span>
           </a>
           <a href="${navHref("privacy.html")}" class="site-drawer__link" data-page="privacy">
-            ${drawerIcon('<path d="M12 3l8 4v6c0 5-3.4 8.4-8 9.4C7.4 21.4 4 18 4 13V7z"></path>')}
+            ${drawerIcon('<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"></path>')}
             <span data-i18n="nav.privacy">Privacy</span>
           </a>
           <button type="button" class="site-drawer__link" id="site-drawer-login">
             ${drawerIcon('<path d="M10 17l5-5-5-5M15 12H4"></path><path d="M20 4v16"></path>')}
             <span data-i18n="nav.login">Login</span>
           </button>
+          <button type="button" class="site-drawer__link site-drawer__link--logout" id="site-drawer-logout" hidden>
+            ${drawerIcon('<path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 16l-4-4 4-4M6 12h10"></path>')}
+            <span data-i18n="header.logout">Logout</span>
+          </button>
         </nav>
+        <div class="lang-switch site-drawer__lang" role="group" aria-label="Language"><button type="button" class="lang-switch__opt" data-lang-set="hi" lang="hi">हिंदी</button><button type="button" class="lang-switch__opt" data-lang-set="en" lang="en">English</button></div>
       </div>
     `;
     document.body.appendChild(drawer);
 
     drawer.querySelector("#site-drawer-backdrop").addEventListener("click", () => {
+      setHeaderMenuOpen(header, false);
+    });
+    drawer.querySelector("#site-drawer-close").addEventListener("click", () => {
       setHeaderMenuOpen(header, false);
     });
     drawer.querySelectorAll("a").forEach((link) => {
@@ -1032,6 +1061,21 @@
         setHeaderMenuOpen(header, false);
         const loginBtn = header.querySelector("#site-login-btn");
         if (loginBtn) loginBtn.click();
+      });
+    }
+    const addMoney = drawer.querySelector("#site-drawer-add-money");
+    if (addMoney) {
+      addMoney.addEventListener("click", () => {
+        setHeaderMenuOpen(header, false);
+        if (AUTH && AUTH.openWalletFlow) AUTH.openWalletFlow({ addMoney: true });
+      });
+    }
+    const logoutLink = drawer.querySelector("#site-drawer-logout");
+    if (logoutLink) {
+      logoutLink.addEventListener("click", () => {
+        setHeaderMenuOpen(header, false);
+        const logoutBtn = header.querySelector("#site-logout-btn");
+        if (logoutBtn) logoutBtn.click();
       });
     }
     const loginLink = drawer.querySelector("#site-drawer-login");
@@ -1051,28 +1095,30 @@
     header.className = "site-header";
     header.innerHTML = `
       <button type="button" class="site-header__menu-btn" id="site-menu-btn" data-i18n-aria="menu.open" aria-label="Open menu" aria-expanded="false" aria-controls="site-drawer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/></svg>
       </button>
       <div class="site-header__brand">
         <a href="${navHref("kundali.html")}" class="site-header__logo">Saptarishi</a>
+        <span class="site-header__subtitle" lang="hi" aria-hidden="true">सप्तर्षि</span>
       </div>
       <nav class="site-header__nav" id="site-header-nav" aria-label="Main" data-i18n-aria="aria.main">
         <a href="${navHref("kundali.html")}" class="site-header__link" data-i18n="nav.kundali">Full Kundali</a>
-        <a href="${navHref("remedy.html")}" class="site-header__link" data-i18n="nav.remedy">Only Remedy</a>
-        <a href="${navHref("future.html")}" class="site-header__link" data-i18n="nav.prediction">Timeline</a>
+        <a href="${navHref("remedy.html")}" class="site-header__link" data-i18n="nav.remedy">Dosha &amp; Remedy</a>
+        <a href="${navHref("kundali.html")}?section=yoga" class="site-header__link" data-i18n="nav.yoga">Yoga</a>
         <a href="${navHref("auspicious.html")}" class="site-header__link" data-i18n="nav.muhurta">Muhurta</a>
       </nav>
       <div class="site-header__meta">
         <span class="site-header__usage" hidden></span>
         <div class="site-header__account" id="site-account-menu" hidden>
           <a href="${navHref("profile.html")}" id="site-account-btn" class="site-header__account-btn" title="Profile">
+            <span class="site-header__account-initial" id="site-account-initial" aria-hidden="true"></span>
             <span id="site-account-name">Account</span>
           </a>
           <button type="button" id="site-logout-btn" class="site-header__account-item" data-i18n="header.logout" hidden>Logout</button>
         </div>
         <button type="button" id="site-register-btn" class="site-header__premium" data-i18n="header.register">Register</button>
         <button type="button" id="site-login-btn" class="site-header__login" data-i18n="header.login">Login</button>
-        <button type="button" id="site-lang-btn" class="site-header__lang" aria-label="Switch to Hindi">हिं</button>
+        <div class="lang-switch lang-switch--compact" role="group" aria-label="Language"><button type="button" class="lang-switch__opt" data-lang-set="hi" lang="hi">हिंदी</button><button type="button" class="lang-switch__opt" data-lang-set="en" lang="en">EN</button></div>
       </div>
     `;
     updateHeaderAuth(header, user, usage);
@@ -1108,7 +1154,10 @@
       }
       if (accountBtn) {
         accountBtn.title = fullName;
+        accountBtn.setAttribute("aria-label", fullName);
       }
+      const initialEl = header.querySelector("#site-account-initial");
+      if (initialEl) initialEl.textContent = (firstNameWord(fullName) || fullName).charAt(0).toUpperCase();
       if (registerBtn) registerBtn.hidden = true;
       if (loginBtn) loginBtn.hidden = true;
     } else {
@@ -1517,6 +1566,8 @@
 
     const path = normalizePath(window.location.pathname);
     body.querySelectorAll(".site-header__nav .site-header__link, .site-drawer__link[data-page]").forEach((link) => {
+      // A link to part of a page (?section=...) is never the active page link.
+      if (String(link.getAttribute("href") || "").includes("?")) return;
       const href = normalizePath(link.getAttribute("href"));
       if (href && path === href) {
         link.classList.add("site-header__link--active");
@@ -1637,11 +1688,11 @@
           host === "api.whatsapp.com";
         if (isWhatsApp) return;
 
-        const operatorHost = String(AC.OPERATOR_NAME || "").replace(/^www\./i, "").toLowerCase();
+        const ourRoots = ["raviramamangalam.com", "ranjanravi.com"];
         const siteHost = hostFromOrigin(AC.SITE_ORIGIN).toLowerCase();
         const apiHost = hostFromOrigin(AC.PRODUCTION_API_ORIGIN).toLowerCase();
         const isOurs =
-          (operatorHost && (host === operatorHost || host.endsWith(`.${operatorHost}`))) ||
+          ourRoots.some((root) => host === root || host.endsWith(`.${root}`)) ||
           (siteHost && host === siteHost) ||
           (apiHost && host === apiHost) ||
           host === window.location.hostname;
@@ -1771,24 +1822,49 @@
     return `( ${formatBirthCoordPart(geo.lat, "N", "S")}, ${formatBirthCoordPart(geo.lon, "E", "W")} ${geo.tz} )`;
   }
 
-  function indiaPlacesUrl() {
-    const configured = String(AC.PLACES_DATA_PATH || "").trim();
+  function placeDataUrls() {
     const version = encodeURIComponent(AC.PLACES_DATA_VERSION || "1");
-    if (configured) return `${configured}?v=${version}`;
+    const path = String(location.pathname || "/");
     const prefix = String(AC.DEPLOY_PREFIX || "").replace(/\/$/, "");
-    return `${prefix}/frontend/public_data/places.json?v=${version}`;
+    const urls = [];
+    const add = (value) => {
+      const clean = String(value || "").trim();
+      if (!clean) return;
+      const url = /\?/.test(clean) ? clean : `${clean}?v=${version}`;
+      if (!urls.includes(url)) urls.push(url);
+    };
+    const front = path.indexOf("/frontend/html/");
+    if (front >= 0) add(`${path.slice(0, front)}/frontend/public_data/places.json`);
+    const html = path.indexOf("/html/");
+    if (html >= 0) add(`${path.slice(0, html)}/public_data/places.json`);
+    add(`${prefix}/public_data/places.json`);
+    add(`${prefix}/frontend/public_data/places.json`);
+    add(AC.PLACES_DATA_PATH);
+    return urls;
   }
 
   function loadIndiaPlaces() {
     if (indiaPlacesData) return Promise.resolve(indiaPlacesData);
     if (!indiaPlacesPromise) {
-      indiaPlacesPromise = fetch(indiaPlacesUrl())
-        .then((response) => {
-          if (!response.ok) throw new Error("Place list could not be loaded.");
-          return response.json();
-        })
+      const urls = placeDataUrls();
+      const readList = (index) => {
+        if (index >= urls.length) return Promise.reject(new Error("Place list could not be loaded."));
+        return fetch(urls[index])
+          .then((response) => {
+            if (!response.ok) throw new Error("Place list could not be loaded.");
+            return response.json();
+          })
+          .then((data) => {
+            if (!data || !Array.isArray(data.countries) || !data.countries.length) {
+              throw new Error("Place list could not be loaded.");
+            }
+            return data;
+          })
+          .catch(() => readList(index + 1));
+      };
+      indiaPlacesPromise = readList(0)
         .then((data) => {
-          indiaPlacesData = data && Array.isArray(data.countries) ? data : { countries: [] };
+          indiaPlacesData = data;
           return indiaPlacesData;
         })
         .catch((err) => {
@@ -3236,15 +3312,97 @@
     return tag;
   }
 
+  /**
+   * Admin: a birth the user tried to open and was refused for want of money, not paid since.
+   * The tag's tooltip says when they last tried.
+   */
+  function createDraftBirthTag(view) {
+    const tag = document.createElement("span");
+    tag.className = "birth-open-list__draft";
+    tag.setAttribute("data-i18n", "form.draft");
+    tag.textContent = t("form.draft");
+    const ms = Date.parse(String(view?.tried_at || ""));
+    if (Number.isFinite(ms)) {
+      const when = new Date(ms).toLocaleString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      tag.title = tf("form.draftTried", { when });
+    }
+    return tag;
+  }
+
   function mountBirthRowActions(row, view, deleteButton) {
     if (!row) return false;
     const actions = document.createElement("span");
     actions.className = "birth-open-list__actions";
+    if (view?.draft) {
+      row.classList.add("birth-open-list__row--draft");
+      actions.appendChild(createDraftBirthTag(view));
+    }
     if (isActiveBirth(view)) actions.appendChild(createActiveBirthTag());
     if (deleteButton) actions.appendChild(deleteButton);
     if (!actions.childNodes.length) return false;
     row.appendChild(actions);
     return true;
+  }
+
+  /**
+   * Put birth rows into the Open birth details list. For an admin the rows are grouped
+   * under every account name with its birth count in brackets; an account with no birth
+   * shows just its name. ``entries`` is ``[{ view, row }]`` in list order.
+   */
+  function appendBirthRows(list, entries, query) {
+    if (!list) return;
+    const items = Array.isArray(entries) ? entries : [];
+    const accounts = AUTH && typeof AUTH.getOpenBirthAccounts === "function" ? AUTH.getOpenBirthAccounts() : null;
+    if (!accounts) {
+      items.forEach((entry) => list.appendChild(entry.row));
+      return;
+    }
+    const byOwner = new Map();
+    items.forEach((entry) => {
+      const owner = String(entry.view?.owner_id || "").trim();
+      if (!byOwner.has(owner)) byOwner.set(owner, []);
+      byOwner.get(owner).push(entry.row);
+    });
+    const known = new Set(accounts.map((acc) => acc.id));
+    const others = [...byOwner.keys()].filter((owner) => !known.has(owner));
+    const groups = accounts.map((acc) => ({ acc, rows: byOwner.get(acc.id) || [] }));
+    others.forEach((owner) => groups.push({ acc: { id: owner, name: owner || "—", email: "", birth_count: 0 }, rows: byOwner.get(owner) }));
+    const q = String(query || "").trim().toLowerCase();
+    groups.forEach(({ acc, rows }) => {
+      if (q && !rows.length && ![acc.name, acc.email].join(" ").toLowerCase().includes(q)) return;
+      const group = document.createElement("div");
+      group.className = "birth-open-group";
+      group.setAttribute("role", "group");
+      const drafts = Number(acc.draft_count) || 0;
+      if (!acc.birth_count && !drafts) group.classList.add("birth-open-group--none");
+      const head = document.createElement("div");
+      head.className = "birth-open-group__head";
+      const name = document.createElement("span");
+      name.className = "birth-open-group__name";
+      name.textContent = acc.name || acc.email || "—";
+      const count = document.createElement("span");
+      count.className = "birth-open-group__count";
+      count.textContent = `(${acc.birth_count})`;
+      head.append(name, " ", count);
+      let label = `${name.textContent} (${acc.birth_count})`;
+      if (drafts) {
+        const draftCount = document.createElement("span");
+        draftCount.className = "birth-open-group__drafts";
+        draftCount.textContent = tf("form.draftCount", { count: drafts });
+        head.append(" ", draftCount);
+        label += `, ${draftCount.textContent}`;
+      }
+      group.setAttribute("aria-label", label);
+      group.appendChild(head);
+      rows.forEach((row) => group.appendChild(row));
+      list.appendChild(group);
+    });
   }
 
   const BIRTH_ENTRY_SELECTOR = ".kundali-tabs, #birth-form, #remedy-form, #future-form";
@@ -3489,10 +3647,19 @@
     });
   }
 
+  /** Build the page, then show it (base.js keeps it hidden until here). */
+  function startCommonLayout() {
+    try {
+      initializeCommonLayout();
+    } finally {
+      document.documentElement.classList.remove("page-booting");
+    }
+  }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => initializeCommonLayout());
+    document.addEventListener("DOMContentLoaded", startCommonLayout);
   } else {
-    initializeCommonLayout();
+    startCommonLayout();
   }
 
   /**
@@ -3544,6 +3711,9 @@
     validateRegisterInput,
     validateForgotPasswordInput,
     validateProfileInput,
+    validatePersonName,
+    validateMobileNumber,
+    validateEmailAddress,
     validatePasswordValue,
     validatePasswordChangeInput,
     validateBirthDetailsInput,
@@ -3574,7 +3744,8 @@
     isActiveBirth,
     applyActiveBirthToForm,
     refreshBirthChangeWhen,
-    mountBirthRowActions
+    mountBirthRowActions,
+    appendBirthRows
   };
 })(window);
 

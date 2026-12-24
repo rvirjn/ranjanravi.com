@@ -1,4 +1,4 @@
-// Copyright (c) 2018-2026 ranjanravi.com. All rights reserved.
+// Copyright (c) 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
 /**
  * Full Hindi sentences for yoga tiles.
  */

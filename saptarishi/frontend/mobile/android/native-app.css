@@ -1,5 +1,5 @@
 /*
- * Copyright © 2018-2026 ranjanravi.com. All rights reserved.
+ * Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
  * Android / native-app shell — matches backend/mobile/android/final-design
  * Applied only when html.saptarishi-native-app is present.
  */
@@ -1644,7 +1644,7 @@ html.saptarishi-native-app body.kundali-page:has(#birth-form[hidden]) #saptarish
 html.saptarishi-native-app body.kundali-page:has(#birth-form[hidden]) #saptarishi.main-shell--with-chrome {
   padding: 3.35rem 0 calc(51 / 800 * 100cqw) !important;
   background-color: #fbe3b5 !important;
-  background-image: url("../../images/kundali_content_bg_phone.png?v=462") !important;
+  background-image: url("../../images/kundali_content_bg_phone.webp?v=1") !important;
   background-repeat: no-repeat !important;
   background-position: top center !important;
   background-size: 100% auto !important;

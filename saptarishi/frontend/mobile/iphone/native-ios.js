@@ -1,6 +1,6 @@
-// Copyright © 2018-2026 ranjanravi.com. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
 /**
- * iPhone overlay: safe-area class, StoreKit bridge, pull-to-refresh no-op.
+ * iPhone overlay: safe-area class, pull-to-refresh no-op. The app has no payments.
  * Native chrome (home, dock, menu) still comes from mobile/android/native-app.js.
  */
 (function nativeIos(global) {
@@ -12,68 +12,10 @@
 
   document.documentElement.classList.add("saptarishi-native-app", "saptarishi-native-ios");
 
-  const PRODUCT_BY_AMOUNT = {
-    51: "com.ranjanravi.saptarishi.wallet.51",
-    500: "com.ranjanravi.saptarishi.wallet.500",
-    1899: "com.ranjanravi.saptarishi.wallet.1899"
-  };
-
-  function productIdForAmount(amountInr) {
-    const amount = Math.round(Number(amountInr) || 0);
-    return PRODUCT_BY_AMOUNT[amount] || `com.ranjanravi.saptarishi.wallet.${amount}`;
-  }
-
-  function postIap(payload) {
-    try {
-      const handler = global.webkit && global.webkit.messageHandlers && global.webkit.messageHandlers.saptarishiIap;
-      if (handler && typeof handler.postMessage === "function") {
-        handler.postMessage(payload);
-        return true;
-      }
-    } catch {
-      /* Simulator without native bridge */
-    }
-    return false;
-  }
-
-  function buyWalletCredit(amountInr) {
-    const productId = productIdForAmount(amountInr);
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        global.removeEventListener("saptarishi-ios-iap", onEvent);
-        reject(new Error("Apple purchase timed out. Try again."));
-      }, 120000);
-      function onEvent(event) {
-        const detail = event.detail || {};
-        if (detail.productId && detail.productId !== productId) return;
-        clearTimeout(timer);
-        global.removeEventListener("saptarishi-ios-iap", onEvent);
-        if (detail.ok) resolve(detail);
-        else reject(new Error(detail.error || "Purchase did not complete."));
-      }
-      global.addEventListener("saptarishi-ios-iap", onEvent);
-      const sent = postIap({ action: "buy", productId, amountInr: Number(amountInr) || 0 });
-      if (!sent) {
-        clearTimeout(timer);
-        global.removeEventListener("saptarishi-ios-iap", onEvent);
-        reject(
-          new Error(
-            "In-App Purchase is not available in this build. Open the app from Xcode on a Mac after your Apple Developer account is ready."
-          )
-        );
-      }
-    });
-  }
-
   global.SaptarishiIos = {
     setPullToRefreshEnabled() {
       /* iOS uses WKWebView bounce off; no Android-style swipe refresh. */
     }
-  };
-
-  global.SaptarishiIosIap = {
-    productIdForAmount,
-    buyWalletCredit
   };
 
   function pageHref(file) {
@@ -86,7 +28,9 @@
       "remedy.html": "/remedy",
       "future.html": "/future",
       "auspicious.html": "/auspicious",
-      "profile.html": "/profile"
+      "profile.html": "/profile",
+      "privacy.html": "/privacy",
+      "login.html": "/login"
     };
     if (at < 0 && routes[file]) return pre + routes[file];
     return `${pre}/frontend/html/${file}`;
@@ -111,7 +55,7 @@
     const page = currentScreen();
     const tabs = [
       ["kundali", "Full Kundali", "kundali.html"],
-      ["remedy", "Only Remedy", "remedy.html"],
+      ["remedy", "Dosha & Remedy", "remedy.html"],
       ["future", "Timeline", "future.html"],
       ["auspicious", "Muhurta", "auspicious.html"]
     ];
@@ -172,12 +116,24 @@
     if (results) results.hidden = true;
   }
 
+  /** A menu entry may open part of the kundali, as "kundali.html?section=yoga". */
+  function menuHref(entry) {
+    const [file, query] = entry.split("?");
+    if (file !== "kundali.html") return pageHref(file);
+    return query ? `${pageHref(file).split("#")[0]}?${query}#app=kundali` : kundaliHref();
+  }
+
+  function escapeMenuText(text) {
+    return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  }
+
   function applyIosMenu() {
     const scroll = document.querySelector("#app-drawer .app-drawer-scroll");
     if (!scroll || scroll.dataset.iosMenu === "1") return;
     const items = [
       ["kundali.html", "Full Kundali"],
-      ["remedy.html", "Only Remedy"],
+      ["remedy.html", "Dosha & Remedy"],
+      ["kundali.html?section=yoga", "Yoga"],
       ["future.html", "Timeline"],
       ["auspicious.html", "Muhurta"],
       ["profile.html", "Profile"],
@@ -186,7 +142,7 @@
     scroll.innerHTML = `<div class="app-menu-list">${items
       .map(
         ([file, label]) =>
-          `<a class="app-menu-item" href="${file === "kundali.html" ? kundaliHref() : pageHref(file)}"><span>${label}</span></a>`
+          `<a class="app-menu-item" href="${menuHref(file)}"><span>${escapeMenuText(label)}</span></a>`
       )
       .join("")}</div>`;
     scroll.dataset.iosMenu = "1";

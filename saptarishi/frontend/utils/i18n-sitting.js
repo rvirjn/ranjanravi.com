@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 ranjanravi.com. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
 /**
  * Hindi for sitting-planet effect lines (house grid Impact text).
  * Generated from data.json sentence patterns. Do not edit by hand.

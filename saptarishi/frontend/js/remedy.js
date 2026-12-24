@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 ranjanravi.com. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
 /** Remedy page: dosh / debilitated / low-strength / dusthana remedies + auspicious nava-tara. */
 
 (function remedyPage() {
@@ -86,6 +86,10 @@
 
   const form = document.getElementById("remedy-form");
   if (!form) return;
+
+  // The sticky bar: Doshas, Debilitated, Low strength, 6/8/12 house.
+  const jumpBar = window.SaptarishiJumpBar;
+  jumpBar.bind();
 
   const statusEl = document.getElementById("status");
   const resultsEl = document.getElementById("results");
@@ -213,6 +217,11 @@
     });
   }
 
+  /**
+   * Page open (e.g. "Remedy" in the menu): stay on the birth entry page.
+   * The active birth is filled in, but the remedies load only when the
+   * user clicks Show or picks a saved birth.
+   */
   function openActiveRemedyBirth() {
     if (!form || !CU || !CU.applyActiveBirthToForm) return false;
     if (CU.isNativeAppShell && CU.isNativeAppShell()) return false;
@@ -220,9 +229,7 @@
     if (params.get("mode") === "new") return false;
     if (!CU.applyActiveBirthToForm(form)) return false;
     setBirthMode("new");
-    if (saveBirth) saveBirth.checked = false;
-    form.dataset.activeReplay = "1";
-    form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+    if (saveBirth) saveBirth.checked = true;
     return true;
   }
 
@@ -379,6 +386,7 @@
       savedBirthList.appendChild(empty);
       return;
     }
+    const entries = [];
     filtered.forEach((view, index) => {
       const key = birthViewSelectKey(view);
       if (!key) return;
@@ -424,8 +432,10 @@
       } else {
         row.classList.add("birth-open-list__row--readonly");
       }
-      savedBirthList.appendChild(row);
+      entries.push({ view, row });
     });
+    if (CU && CU.appendBirthRows) CU.appendBirthRows(savedBirthList, entries, savedBirthSearch?.value);
+    else entries.forEach((entry) => savedBirthList.appendChild(entry.row));
   }
 
   function pickSavedBirth(key) {
@@ -896,7 +906,7 @@
       .join("\n\n");
   }
 
-  function fillRemedyValueCell(td, col, cellText, locked) {
+  function fillRemedyValueCell(td, col, cellText) {
     if (!td) return;
     const text = translateRemedyField(cellText, col);
     const colKey = String(col?.key || "");
@@ -918,102 +928,6 @@
     } else if (text) {
       appendFormattedRemedyText(textHost, text, { quoteMantras: isHowTo });
     }
-
-    if (locked) blurLockedRemedyValueCell(td);
-  }
-
-  /** Remedies unlock per paid birth (free or ₹ per birth), or a legacy unlimited plan. */
-  function canViewRemedyDetails() {
-    if (typeof SaptarishiAuth === "undefined") return false;
-    if (typeof SaptarishiAuth.hasAdvancePlan === "function" && SaptarishiAuth.hasAdvancePlan()) {
-      return true;
-    }
-    if (typeof SaptarishiAuth.hasUnlimitedPremium === "function" && SaptarishiAuth.hasUnlimitedPremium()) {
-      return true;
-    }
-    const name = birthName ? String(birthName.value || "").trim() : "";
-    if (typeof SaptarishiAuth.canViewBirthRemedies === "function") {
-      return Boolean(SaptarishiAuth.canViewBirthRemedies(name));
-    }
-    const usage = SaptarishiAuth.getUsage ? SaptarishiAuth.getUsage() : null;
-    if (usage && usage.remedy_unlocked === true) return true;
-    if (typeof SaptarishiAuth.isBirthPaid === "function" && name) {
-      return Boolean(SaptarishiAuth.isBirthPaid(name, usage));
-    }
-    return false;
-  }
-
-  function openRemedyUnlock() {
-    const charge =
-      (typeof SAPTARISHI_CONSTANTS !== "undefined" &&
-        (SAPTARISHI_CONSTANTS.BIRTH_CHARGE_INR || SAPTARISHI_CONSTANTS.QUERY_CHARGE_INR)) ||
-      51;
-    const message = `Add money to your wallet to unlock remedy (₹${charge} per birth).`;
-    if (typeof SaptarishiAuth !== "undefined" && SaptarishiAuth.openUnlockFromBlur) {
-      SaptarishiAuth.openUnlockFromBlur({ message });
-      return;
-    }
-    if (typeof SaptarishiAuth !== "undefined" && SaptarishiAuth.getToken && !SaptarishiAuth.getToken()) {
-      if (SaptarishiAuth.ensureAuth) {
-        SaptarishiAuth.ensureAuth({
-          tab: "login",
-          required: true,
-          message: "Sign in to continue."
-        });
-      }
-      return;
-    }
-    if (typeof SaptarishiAuth !== "undefined" && SaptarishiAuth.openWalletFlow) {
-      SaptarishiAuth.openWalletFlow({
-        required: true,
-        addMoney: true,
-        message
-      });
-      return;
-    }
-    if (globalThis.SaptarishiWalletModal && SaptarishiWalletModal.open) {
-      SaptarishiWalletModal.open();
-    }
-  }
-
-  function blurLockedRemedyValueCell(td) {
-    if (!td || td.classList.contains("remedy-text-cell--locked")) return;
-    const value = (td.textContent || "").trim();
-    if (!value || value === "—") return;
-
-    // Wrap rendered paragraphs so blur keeps <br> spacing intact.
-    td.classList.add("remedy-text-cell--locked");
-    const span = document.createElement("span");
-    span.className = "remedy-text--blurred";
-    while (td.firstChild) span.appendChild(td.firstChild);
-    td.appendChild(span);
-    span.setAttribute("title", "Add money to unlock");
-    span.setAttribute("aria-label", "Blurred remedy text. Add money to wallet to unlock.");
-    span.setAttribute("role", "button");
-    span.setAttribute("tabindex", "0");
-
-    if (span.dataset.remedyUnlockBound === "1") return;
-    span.dataset.remedyUnlockBound = "1";
-    const open = (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      openRemedyUnlock();
-    };
-    span.addEventListener("click", open);
-    span.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") open(event);
-    });
-  }
-
-  function blurNavataraRemedyCells(tbody) {
-    if (!tbody || canViewRemedyDetails()) return;
-    const table = tbody.closest("table");
-    if (table) table.classList.add("nakshatra-remedy-table--locked");
-    // Blur every data cell; row color styling on <tr> stays visible.
-    tbody.querySelectorAll("td").forEach((td) => {
-      const text = (td.textContent || "").trim();
-      if (text && text !== "—") blurLockedRemedyValueCell(td);
-    });
   }
 
   function doshPriorityRank(priority) {
@@ -1047,8 +961,6 @@
   function createRemedyDetailTable(remedy, columns) {
     const table = document.createElement("table");
     table.className = "navatara-data-table kundali-table planet-remedy-table remedy-planet-detail-table";
-    const locked = !canViewRemedyDetails();
-    if (locked) table.classList.add("remedy-planet-detail-table--locked");
     const tbody = document.createElement("tbody");
     const source = remedy && typeof remedy === "object" ? remedy : {};
     for (const col of columns || []) {
@@ -1065,7 +977,7 @@
         td.classList.add("remedy-mantra-value");
       }
       const cellText = formatRemedyCellValue(source[col.key]) || "—";
-      fillRemedyValueCell(td, col, cellText, locked);
+      fillRemedyValueCell(td, col, cellText);
       tr.appendChild(th);
       tr.appendChild(td);
       tbody.appendChild(tr);
@@ -1081,9 +993,15 @@
     );
   }
 
+  /**
+   * One remedy as a row like the Kundali houses: name, status and strength, then the remedy
+   * itself. Rows start open; each one opens or closes on its own.
+   */
   function createRemedyOpenCard(label, extra) {
+    const strength = extra && extra.strengthPercent;
+    const hasStrength = typeof strength === "number" && Number.isFinite(strength);
     const wrap = document.createElement("div");
-    wrap.className = "remedy-navatara-item";
+    wrap.className = `life-row life-match-row life-tone--${extra && extra.tone === "good" ? "strong" : "weak"}`;
     const marks = extra && extra.dataset ? extra.dataset : null;
     if (marks) {
       Object.keys(marks).forEach((name) => {
@@ -1093,65 +1011,130 @@
 
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "remedy-navatara-btn";
-    if (!extra || extra.tone !== "good") btn.classList.add("remedy-navatara-btn--dosh");
-    btn.setAttribute("aria-pressed", "false");
-    btn.setAttribute("aria-expanded", "false");
+    btn.className = "life-row__btn";
     btn.title = label;
 
+    const main = document.createElement("span");
+    main.className = "life-row__main";
+    const top = document.createElement("span");
+    top.className = "life-row__top";
     const nameEl = document.createElement("span");
-    nameEl.className = "kundali-yog-btn__name";
+    nameEl.className = "life-row__name";
     nameEl.textContent = label;
-    btn.appendChild(nameEl);
+    top.appendChild(nameEl);
+    if (hasStrength) {
+      const pctEl = document.createElement("span");
+      pctEl.className = "life-row__pct";
+      pctEl.textContent = `${Math.round(strength)}%`;
+      top.appendChild(pctEl);
+    }
+    main.appendChild(top);
 
     const statusText = extra && String(extra.statusText || "").trim();
-    if (statusText) {
-      const statusEl = document.createElement("span");
-      statusEl.className = "remedy-navatara-btn__status";
-      statusEl.textContent = statusText;
-      btn.appendChild(statusEl);
+    if (hasStrength || statusText) {
+      const bottom = document.createElement("span");
+      bottom.className = "life-row__bottom";
+      if (hasStrength) {
+        const track = document.createElement("span");
+        track.className = "life-row__track";
+        const bar = document.createElement("span");
+        bar.className = "life-row__bar";
+        bar.style.width = `${Math.max(0, Math.min(100, Math.round(strength)))}%`;
+        track.appendChild(bar);
+        bottom.appendChild(track);
+      }
+      if (statusText) {
+        const statusEl = document.createElement("span");
+        statusEl.className = "life-row__houses";
+        statusEl.textContent = statusText;
+        bottom.appendChild(statusEl);
+      }
+      main.appendChild(bottom);
     }
-
-    const strength = extra && extra.strengthPercent;
-    if (typeof strength === "number" && Number.isFinite(strength)) {
-      const pctEl = document.createElement("span");
-      pctEl.className = "kundali-yog-btn__pct";
-      pctEl.textContent = `${Math.round(strength)}%`;
-      btn.appendChild(pctEl);
-    }
+    const chevron = document.createElement("span");
+    chevron.className = "life-chevron";
+    btn.append(main, chevron);
 
     const panel = document.createElement("div");
-    panel.className = "remedy-navatara-panel kundali-open-card";
-    panel.hidden = true;
+    panel.className = "life-row__panel remedy-life-panel";
     wrap.append(btn, panel);
+
+    const row = { wrap, btn, panel };
+    wrap._remedyRow = row;
+    setRemedyRowOpen(row, true);
+    btn.addEventListener("click", () => {
+      setRemedyRowOpen(row, panel.hidden);
+      syncRemedyExpandAll(wrap.parentElement);
+    });
     return { wrap, panel };
   }
 
+  function setRemedyRowOpen(row, open) {
+    row.panel.hidden = !open;
+    row.btn.setAttribute("aria-expanded", open ? "true" : "false");
+    row.wrap.classList.toggle("life-row--open", open);
+  }
+
+  function remedyRowsIn(host) {
+    if (!host) return [];
+    return Array.from(host.children)
+      .map((child) => child._remedyRow)
+      .filter(Boolean);
+  }
+
+  function setRemedyUiText(el, key) {
+    if (typeof bindUiText === "function") bindUiText(el, key);
+    else el.textContent = rt(key);
+  }
+
+  function syncRemedyExpandAll(host) {
+    const button = host && host._expandBtn;
+    if (!button) return;
+    const rows = remedyRowsIn(host);
+    const allOpen = rows.length > 0 && rows.every((row) => !row.panel.hidden);
+    setRemedyUiText(button, allOpen ? "tiles.collapseAll" : "tiles.expandAll");
+    button.setAttribute("aria-pressed", allOpen ? "true" : "false");
+    button.hidden = !rows.length;
+  }
+
+  /** "Collapse all / Expand all" beside a section heading, like the Kundali houses list. */
   function bindRemedyTileClicks(host, headingEl) {
-    const options = {
-      buttonSelector: ".remedy-navatara-btn",
-      activeClass: "remedy-navatara-btn--active"
-    };
-    if (typeof bindExclusiveTilePanels === "function") {
-      bindExclusiveTilePanels(host, options);
+    if (!host) return;
+    const heading = headingEl || host.previousElementSibling;
+    if (!host._expandBtn) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "life-expand-all";
+      button.addEventListener("click", () => {
+        const rows = remedyRowsIn(host);
+        const open = !rows.every((row) => !row.panel.hidden);
+        rows.forEach((row) => setRemedyRowOpen(row, open));
+        syncRemedyExpandAll(host);
+      });
+      const bar = document.createElement("div");
+      bar.className = "life-match-head";
+      if (heading && heading.parentNode) {
+        heading.parentNode.insertBefore(bar, heading);
+        bar.appendChild(heading);
+      } else {
+        host.parentNode.insertBefore(bar, host);
+      }
+      bar.appendChild(button);
+      host._expandBtn = button;
     }
-    if (typeof mountTilesExpandAll === "function") {
-      mountTilesExpandAll(headingEl || (host && host.previousElementSibling), host, options);
-    }
+    syncRemedyExpandAll(host);
   }
 
   function scrollRemedyCardIntoView(card) {
     if (!card) return;
-    const btn = card.querySelector(".remedy-navatara-btn");
-    if (btn && btn.getAttribute("aria-expanded") !== "true") {
-      btn.click();
-      return;
-    }
+    if (card._remedyRow) setRemedyRowOpen(card._remedyRow, true);
+    syncRemedyExpandAll(card.parentElement);
     card.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function renderPlanetRemedyTiles(options) {
     const {
+      jumpKey,
       buttonsHost,
       emptyEl,
       headingEl,
@@ -1180,6 +1163,7 @@
       })
       .filter((entry) => entry.key);
     const keys = entries.map((entry) => entry.key);
+    jumpBar.setBadge(jumpKey, keys.length);
     if (headingEl) {
       if (headingKey) setCountedHeading(headingEl, headingKey, keys.length);
       else headingEl.textContent = keys.length ? `${baseHeading}(${keys.length})` : baseHeading;
@@ -1225,6 +1209,7 @@
   function renderPlanetRemedyTables(kundaliPayload) {
     const groups = remedyPlanetKeysByReason(kundaliPayload);
     renderPlanetRemedyTiles({
+      jumpKey: "debilitated",
       buttonsHost: debilitatedRemedyButtons,
       emptyEl: debilitatedRemedyEmpty,
       headingEl: debilitatedRemedyHeading,
@@ -1232,6 +1217,7 @@
       planetEntries: groups.debilitated
     });
     renderPlanetRemedyTiles({
+      jumpKey: "low",
       buttonsHost: lowStrengthRemedyButtons,
       emptyEl: lowStrengthRemedyEmpty,
       headingEl: lowStrengthRemedyHeading,
@@ -1240,6 +1226,7 @@
       showPriorityWhenMultiple: true
     });
     renderPlanetRemedyTiles({
+      jumpKey: "dusthana",
       buttonsHost: dusthanaRemedyButtons,
       emptyEl: dusthanaRemedyEmpty,
       headingEl: dusthanaRemedyHeading,
@@ -1345,6 +1332,7 @@
 
     const doshas = presentDoshEntriesFromKundali(kundaliPayload);
     setCountedHeading(doshRemedyHeading, "remedy.dosh", doshas.length);
+    jumpBar.setBadge("dosh", doshas.length);
 
     if (!doshas.length) {
       doshRemedyButtons.hidden = true;
@@ -1463,7 +1451,6 @@
       const tbody = table.querySelector("tbody");
       if (KV && KV.renderNakshatraTableWithColors && tbody) {
         KV.renderNakshatraTableWithColors(tbody, rows);
-        blurNavataraRemedyCells(tbody);
       }
       buttonsHost.appendChild(card.wrap);
     }

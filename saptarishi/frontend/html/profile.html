@@ -1,21 +1,24 @@
 <!DOCTYPE html>
-<!-- Copyright © 2018-2026 ranjanravi.com. All rights reserved. -->
+<!-- Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="copyright" content="ranjanravi.com">
+  <meta name="copyright" content="Raviramamangalam Group Pvt Ltd">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
   <script>(function(){var p=location.pathname,m="/frontend/html/",i=p.indexOf(m),pre=i>=0?p.slice(0,i):"";if(i<0&&!/^\/(kundali|auspicious|future|remedy|profile|login|privacy)?\/?$/.test(p))return;globalThis.SAPTARISHI_DEPLOY_PREFIX=pre;if(document.querySelector("base"))return;var b=document.createElement("base");b.href=pre+m;document.head.appendChild(b);})();</script>
-  <script src="../utils/base.js"></script>
+  <script src="../utils/base.js?v=2"></script>
   <title>Profile — Saptarishi</title>
   <link rel="icon" href="../images/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="../images/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="../images/favicon-192.png">
   <link rel="apple-touch-icon" href="../images/favicon-192.png">
-  <link rel="stylesheet" href="../style/styles.css?v=463">
+  <link rel="stylesheet" href="../style/styles.css?v=511">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Tiro+Devanagari+Hindi&display=swap">
+  <link rel="stylesheet" href="../style/pages-v2.css?v=3">
 </head>
-<body class="saptarishi-page">
+<body class="saptarishi-page v2-page profile-page">
   <div id="saptarishi" class="container main-shell">
+    <h1 class="v2-title" data-i18n="nav.profile">Profile</h1>
 
     <p id="profile-status" class="status" role="status" aria-live="polite" hidden></p>
 
@@ -30,7 +33,7 @@
         <div class="profile-summary__right">
           <p id="profile-plans-note" class="paid-plans-note"></p>
           <div class="profile-summary__actions">
-            <button type="button" id="profile-add-wallet-btn" class="btn-secondary" data-i18n="profile.addWallet">Add money to wallet</button>
+            <button type="button" id="profile-add-wallet-btn" class="btn-secondary" data-i18n="profile.addWallet">Add money</button>
             <button type="button" id="profile-buy-unlimited-btn" class="btn-secondary" data-i18n="profile.buyUnlimited">Buy Unlimited plan</button>
             <button type="button" id="profile-send-coupon-btn" class="btn-secondary" hidden>Send coupon to users</button>
             <button type="button" id="profile-user-notes-btn" class="btn-secondary" hidden>See user notes</button>
@@ -48,10 +51,28 @@
       <div class="form-field">
         <label for="profile-mobile" data-i18n="profile.mobile">Mobile number</label>
         <input type="tel" id="profile-mobile" name="mobile" inputmode="numeric" autocomplete="tel" required placeholder="e.g. 9876543210" data-i18n-placeholder="profile.mobilePh" />
+        <p class="otp-note" data-profile-otp-note="mobile" hidden></p>
+      </div>
+      <div class="form-field otp-code-field" data-profile-otp-row="mobile" hidden>
+        <label for="profile-mobile-otp" data-i18n="profile.newMobileOtp">OTP sent on WhatsApp to the new mobile</label>
+        <div class="inline-action-field">
+          <input type="text" id="profile-mobile-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter 6-digit OTP" data-i18n-placeholder="auth.otpInputPh" />
+          <button type="button" class="inline-action" data-profile-otp-verify="mobile" data-i18n="auth.verify">Verify</button>
+        </div>
+        <p class="otp-resend-hint"><span data-i18n="auth.otpNoCode">Didn't receive OTP?</span> <button type="button" class="otp-resend-link" data-profile-otp-resend="mobile" data-i18n="auth.otpResendNow">Resend</button></p>
       </div>
       <div class="form-field">
-        <label for="profile-email" data-i18n="profile.email">Email</label>
-        <input type="email" id="profile-email" name="email" autocomplete="email" required maxlength="240" placeholder="you@example.com" data-i18n-placeholder="profile.emailPh" />
+        <label for="profile-email" data-i18n="auth.emailOptional">Email (optional)</label>
+        <input type="email" id="profile-email" name="email" autocomplete="email" maxlength="240" placeholder="you@example.com" data-i18n-placeholder="profile.emailPh" />
+        <p class="otp-note" data-profile-otp-note="email" hidden></p>
+      </div>
+      <div class="form-field otp-code-field" data-profile-otp-row="email" hidden>
+        <label for="profile-email-otp" data-i18n="profile.newEmailOtp">OTP sent to the new email</label>
+        <div class="inline-action-field">
+          <input type="text" id="profile-email-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter 6-digit OTP" data-i18n-placeholder="auth.otpInputPh" />
+          <button type="button" class="inline-action" data-profile-otp-verify="email" data-i18n="auth.verify">Verify</button>
+        </div>
+        <p class="otp-resend-hint"><span data-i18n="auth.otpNoCode">Didn't receive OTP?</span> <button type="button" class="otp-resend-link" data-profile-otp-resend="email" data-i18n="auth.otpResendNow">Resend</button></p>
       </div>
       <div class="form-field form-field--life-events">
         <label for="profile-life-events" data-i18n="profile.lifeEvents">Give 3 major life events with dates</label>
@@ -222,15 +243,16 @@
     </div>
   </div>
 
-  <script src="../utils/constant.js?v=91"></script>
-  <script src="../js/auth.js?v=56"></script>
+  <script src="../utils/constant.js?v=98"></script>
+  <script src="../js/auth.js?v=64"></script>
   <script src="../utils/loading.js?v=2"></script>
-  <script src="../js/auth-modal.js?v=34"></script>
-  <script src="../js/premium-modal.js?v=14"></script>
-  <script src="../js/wallet-modal.js?v=30"></script>
-  <script src="../js/profile.js?v=42"></script>
-  <script src="../utils/i18n.js?v=30"></script>
-  <script src="../utils/common.js?v=125"></script>
-  <script src="../js/ask-ai.js?v=20"></script>
+  <script src="../js/auth-modal.js?v=37"></script>
+  <script src="../js/premium-modal.js?v=16"></script>
+  <script src="../js/wallet-modal.js?v=39"></script>
+  <script src="../js/profile.js?v=48"></script>
+  <script src="../utils/i18n.js?v=65"></script>
+  <script src="../utils/common.js?v=139"></script>
+  <script src="../js/ask-ai.js?v=29"></script>
+  <div id="page-end" hidden></div>
 </body>
 </html>

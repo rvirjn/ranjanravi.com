@@ -1,5 +1,5 @@
-// Copyright © 2018-2026 ranjanravi.com. All rights reserved.
-/** Add money to wallet modal: choose amount, QR scan, coupon verify. */
+// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
+/** Add money modal: choose amount; on a phone pick a UPI app and Pay opens it, on a computer scan the QR. */
 
 (function walletModalModule(global) {
   const AUTH = global.SaptarishiAuth;
@@ -8,41 +8,65 @@
   const AC = typeof SAPTARISHI_CONSTANTS !== "undefined" ? SAPTARISHI_CONSTANTS : null;
   if (!AC) return;
 
-  const DEFAULT_PLANS = Array.isArray(AC.WALLET_TOPUP_DEFAULTS)
+  const OTHER_PLAN_ID = "other";
+  const PLANS = Array.isArray(AC.WALLET_TOPUP_DEFAULTS)
     ? AC.WALLET_TOPUP_DEFAULTS.slice()
     : [
-        { id: "wallet_51", amount_inr: 51, credit_inr: 51 },
-        { id: "wallet_500", amount_inr: 500, credit_inr: 500 },
-        { id: "wallet_1899", amount_inr: 1899, credit_inr: 1899 }
+        { id: "wallet_51", amount_inr: 51, detail: "1 kundali, new birth" },
+        { id: "upi_unlimited", amount_inr: 599, detail: "Unlimited", buy_unlimited: true }
       ];
+  const UPI_APPS = Array.isArray(AC.WALLET_UPI_APPS) ? AC.WALLET_UPI_APPS.slice() : [];
+  const UPI_MIN = Number(AC.WALLET_UPI_MIN_INR) || 1;
+  const UPI_MAX = Number(AC.WALLET_UPI_MAX_INR) || 10000;
 
   const LOADING = global.SaptarishiLoading;
   const CU = global.SaptarishiCommonUtils || null;
 
+  function tr(key, fallback) {
+    const I18N = global.SaptarishiI18n;
+    if (key && I18N && I18N.t) {
+      const text = I18N.t(key);
+      if (text && text !== key) return text;
+    }
+    return fallback;
+  }
+
   function isIosNativeApp() {
     return (
       document.documentElement.classList.contains("saptarishi-native-ios") ||
+      /SaptarishiIosApp/i.test(navigator.userAgent || "") ||
       (/SaptarishiNativeApp/i.test(navigator.userAgent || "") &&
         /iPhone|iPad|iPod/i.test(navigator.userAgent || ""))
     );
   }
 
-  function formatContactPhoneDisplay(raw) {
-    if (CU && CU.formatIndiaPhoneDisplay) return CU.formatIndiaPhoneDisplay(raw);
-    let digits = String(raw || "").replace(/\D/g, "");
-    if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
-    if (digits.length > 10 && digits.startsWith("91")) digits = digits.slice(2);
-    return digits ? `+91-${digits}` : String(raw || "");
+  function isAndroidNativeApp() {
+    return (
+      /SaptarishiNativeApp/i.test(navigator.userAgent || "") &&
+      !/iPhone|iPad|iPod/i.test(navigator.userAgent || "")
+    );
+  }
+
+  function isIosDevice() {
+    const ua = navigator.userAgent || "";
+    return /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  }
+
+  /** UPI apps open only on a phone; a computer pays by scanning the QR. */
+  function isPhone() {
+    const ua = navigator.userAgent || "";
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || isIosDevice();
   }
 
   function paidPlanNote() {
     if (CU && CU.paidPlanNote) return CU.paidPlanNote();
-    const freeBirths = AC.FREE_BIRTHS_PER_USER ?? 2;
+    const freeBirths = AC.FREE_BIRTHS_PER_USER ?? 1;
     const basicAmount = AC.BIRTH_CHARGE_INR ?? AC.QUERY_CHARGE_INR ?? 51;
     return (
-      `Free Plan: ${freeBirths} births free, with kundali and remedies\n` +
-      `Basic Plan: ₹${basicAmount} per birth after that (pay once; reopening is free)\n` +
-      `Unlimited Plan: ₹${AC.PREMIUM_UNLIMITED_AMOUNT_INR ?? 599} per month: unlimited kundali, remedy, prediction, and Muhurta`
+      `Free Plan: ${freeBirths} birth date free, with kundali and remedies\n` +
+      `Basic Plan: ₹${basicAmount} for each new birth date after that (pay once; that date and place then open free with any time)\n` +
+      `Unlimited Plan: ₹${AC.PREMIUM_UNLIMITED_AMOUNT_INR ?? 599} per month: unlimited kundali, remedy, prediction, Muhurta and Ask Granth\n` +
+      `Ask Granth: ₹${AC.ASK_GRANTH_ANSWER_CHARGE_INR ?? 51} for ${AC.ASK_GRANTH_ANSWERS_PER_CHARGE ?? 3} answers found in the books, taken only when found`
     );
   }
 
@@ -56,17 +80,21 @@
     el.appendChild(value);
   }
 
+  function formatInr(amount) {
+    return `₹${Number(amount).toLocaleString("en-IN")}`;
+  }
+
   let overlay = null;
   let resolvePending = null;
   let statusEl = null;
-  let form = null;
-  let txnForm = null;
-  let amountEl = null;
-  let planSummaryEl = null;
-  let contactPhoneEl = null;
+  let payBtn = null;
+  let otherWrap = null;
+  let otherInput = null;
   let leadEl = null;
   let balanceEl = null;
   let successPanel = null;
+  let successTextEl = null;
+  let reopenBtn = null;
   let paymentPanel = null;
   let summaryPanel = null;
   let planLineEl = null;
@@ -74,85 +102,167 @@
   let addMoneyBtn = null;
   let titleEl = null;
   let planPickerEl = null;
+  let appPickerEl = null;
   let plansNoteEl = null;
   let busy = false;
-  let plans = DEFAULT_PLANS.slice();
-  let selectedPlanId = plans[0]?.id || "wallet_51";
+  let selectedPlanId = PLANS[0]?.id || "wallet_51";
+  let selectedAppId = UPI_APPS[0]?.id || "upi";
+  let lastUpiLink = "";
+  let qrToggleBtn = null;
+  let qrBoxEl = null;
+  let qrCaptionEl = null;
+  const onComputer = !isPhone();
 
-  function scannerImageUrl() {
+  function setQrOpen(open) {
+    if (qrBoxEl) qrBoxEl.hidden = !open;
+    if (qrToggleBtn) {
+      qrToggleBtn.setAttribute("aria-expanded", String(Boolean(open)));
+      qrToggleBtn.textContent = open
+        ? tr("wallet.hideQr", "Hide QR code")
+        : tr("wallet.showQr", "Show QR code");
+    }
+    if (open && qrBoxEl && !onComputer) {
+      global.requestAnimationFrame(() => qrBoxEl.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+    }
+  }
+
+  function qrImageUrl() {
     const rel = AC.PREMIUM_SCANNER_IMAGE;
     if (/^https?:\/\//i.test(rel) || rel.startsWith("/")) return rel;
     return `/frontend/html/${rel.replace(/^\.\//, "")}`;
   }
 
   function planById(planId) {
-    return plans.find((plan) => plan.id === planId) || plans[0] || DEFAULT_PLANS[0];
+    return PLANS.find((plan) => plan.id === planId) || null;
   }
 
-  function planLabel(plan) {
-    if (!plan) return "";
-    const credit = plan.credit_inr ?? plan.amount_inr;
-    return `₹${credit}`;
+  /** The amount to pay now, or 0 when Other amount is empty or out of range. */
+  function selectedAmount() {
+    const plan = planById(selectedPlanId);
+    if (plan) return Number(plan.amount_inr) || 0;
+    const value = Math.floor(Number(otherInput && otherInput.value));
+    return value >= UPI_MIN && value <= UPI_MAX ? value : 0;
   }
 
-  function closestPlanIdForAmount(amountInr) {
-    const target = Number(amountInr) || 0;
-    if (!plans.length) return selectedPlanId;
-    let best = plans[0];
-    let bestDiff = Math.abs(Number(best.amount_inr) - target);
-    for (const plan of plans) {
-      const diff = Math.abs(Number(plan.amount_inr) - target);
-      if (diff < bestDiff) {
-        best = plan;
-        bestDiff = diff;
-      }
+  function upiLink(appId, amount) {
+    // The UPI ID keeps its "@": some UPI apps do not read "%40".
+    const query = [
+      `pa=${String(AC.WALLET_UPI_ID || "").replace(/[^A-Za-z0-9.@_-]/g, "")}`,
+      `pn=${encodeURIComponent(AC.WALLET_UPI_NAME || "")}`,
+      `am=${Number(amount).toFixed(2)}`,
+      "cu=INR",
+      `tn=${encodeURIComponent(AC.WALLET_UPI_NOTE || "Saptarishi wallet")}`
+    ].join("&");
+    const base = {
+      gpay: isIosDevice() ? "gpay://upi/pay" : "tez://upi/pay",
+      phonepe: "phonepe://pay",
+      paytm: "paytmmp://pay"
+    }[appId] || "upi://pay";
+    return `${base}?${query}`;
+  }
+
+  /**
+   * Open the UPI app. In the Android app a hidden frame is used: the app hands the link
+   * to the phone, and when that UPI app is missing the frame fails quietly instead of the page.
+   */
+  function openUpiApp(link) {
+    if (!link) return;
+    if (isAndroidNativeApp()) {
+      const frame = document.createElement("iframe");
+      frame.style.display = "none";
+      frame.src = link;
+      document.body.appendChild(frame);
+      global.setTimeout(() => frame.remove(), 3000);
+      return;
     }
-    return best.id;
+    global.location.href = link;
   }
 
   function renderPlanPicker() {
     if (!planPickerEl) return;
     planPickerEl.replaceChildren();
-    for (const plan of plans) {
+    const choices = PLANS.concat([{ id: OTHER_PLAN_ID }]);
+    for (const plan of choices) {
       const label = document.createElement("label");
-      label.className = "premium-modal__plan";
+      label.className = "premium-modal__plan wallet-pay__row";
       const input = document.createElement("input");
       input.type = "radio";
       input.name = "wallet-plan";
       input.value = plan.id;
       input.checked = plan.id === selectedPlanId;
       input.addEventListener("change", () => {
-        if (input.checked) {
-          selectedPlanId = plan.id;
-          updateSelectedPlanDisplay();
-        }
+        if (!input.checked) return;
+        selectedPlanId = plan.id;
+        updateSelectedPlanDisplay();
+        if (plan.id === OTHER_PLAN_ID && otherInput) otherInput.focus();
       });
       const text = document.createElement("span");
       text.className = "premium-modal__plan-text";
-      text.textContent = planLabel(plan);
-      label.append(input, text);
+      if (plan.id === OTHER_PLAN_ID) {
+        text.textContent = tr("wallet.other", "Other amount");
+        label.append(input, text);
+        if (otherWrap) label.appendChild(otherWrap);
+      } else {
+        text.textContent = `${formatInr(plan.amount_inr)} `;
+        const detail = document.createElement("span");
+        detail.className = "wallet-pay__plan-sub";
+        detail.textContent = `(${tr(plan.detail_key, plan.detail || "")})`;
+        text.appendChild(detail);
+        label.append(input, text);
+      }
       planPickerEl.appendChild(label);
     }
     updateSelectedPlanDisplay();
   }
 
-  function couponExample(amountInr) {
-    const map = (AC && AC.WALLET_COUPON_PREFIX_BY_AMOUNT) || {};
-    const prefix = map[amountInr] || map[String(amountInr)] || "WL";
-    return `e.g. ${prefix}-XXXX`;
+  function renderAppPicker() {
+    if (!appPickerEl) return;
+    appPickerEl.replaceChildren();
+    for (const app of UPI_APPS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "wallet-pay__app";
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", String(app.id === selectedAppId));
+      const icon = document.createElement("span");
+      icon.className = "wallet-pay__icon";
+      const img = document.createElement("img");
+      img.src = app.icon;
+      img.alt = "";
+      img.width = 44;
+      img.height = 22;
+      icon.appendChild(img);
+      const name = document.createElement("span");
+      name.className = "wallet-pay__app-name";
+      name.textContent = tr(app.name_key, app.name);
+      const check = document.createElement("span");
+      check.className = "wallet-pay__check";
+      check.setAttribute("aria-hidden", "true");
+      check.textContent = "✓";
+      icon.appendChild(check);
+      btn.append(icon, name);
+      btn.addEventListener("click", () => {
+        if (busy) return;
+        selectedAppId = app.id;
+        appPickerEl.querySelectorAll(".wallet-pay__app").forEach((node) => {
+          node.setAttribute("aria-checked", String(node === btn));
+        });
+      });
+      appPickerEl.appendChild(btn);
+    }
   }
 
   function updateSelectedPlanDisplay() {
-    const plan = planById(selectedPlanId);
-    if (amountEl && plan) {
-      amountEl.textContent = `₹${plan.amount_inr}`;
+    if (otherWrap) otherWrap.hidden = selectedPlanId !== OTHER_PLAN_ID;
+    const amount = selectedAmount();
+    if (payBtn) {
+      // A computer pays by scanning the QR, then says so; a phone opens the UPI app.
+      const label = onComputer ? tr("wallet.paid", "I have paid") : tr("wallet.pay", "Pay");
+      payBtn.textContent = amount ? `${label} ${formatInr(amount)}` : label;
     }
-    if (planSummaryEl) {
-      planSummaryEl.textContent = "";
-    }
-    const couponInput = overlay && overlay.querySelector("#wallet-modal-coupon");
-    if (couponInput && plan) {
-      couponInput.placeholder = couponExample(plan.amount_inr);
+    if (qrCaptionEl) {
+      const scan = tr("wallet.scanAny", "Scan with any UPI app and pay");
+      qrCaptionEl.textContent = onComputer && amount ? `${scan} ${formatInr(amount)}` : scan;
     }
   }
 
@@ -178,81 +288,40 @@
           <div class="profile-summary__right">
             <p id="wallet-modal-plans-note" class="paid-plans-note"></p>
             <div class="profile-summary__actions">
-              <button type="button" id="wallet-modal-add-btn" class="btn-secondary" data-i18n="profile.addWallet">Add money to wallet</button>
+              <button type="button" id="wallet-modal-add-btn" class="btn-secondary" data-i18n="profile.addWallet">Add money</button>
               <button type="button" id="wallet-modal-unlimited-btn" class="btn-secondary" data-i18n="profile.buyUnlimited">Buy Unlimited plan</button>
             </div>
           </div>
         </div>
         <div id="wallet-modal-payment-panel" class="premium-modal__panel" hidden>
-          <h3 class="premium-modal__add-title" data-i18n="profile.addWallet">Add money to wallet</h3>
-          <div id="wallet-modal-plan-picker" class="premium-modal__plans" role="radiogroup" data-i18n-aria="wallet.choose" aria-label="Choose amount"></div>
-          <div class="premium-modal__qr-wrap">
-            <img
-              id="wallet-modal-qr"
-              class="premium-modal__qr"
-              src="${scannerImageUrl()}"
-              alt="PhonePe QR code for wallet top-up"
-              width="240"
-              height="240"
+          <div id="wallet-modal-plan-picker" class="premium-modal__plans wallet-pay__plans" role="radiogroup" data-i18n-aria="wallet.choose" aria-label="Choose amount"></div>
+          <span class="wallet-pay__other" id="wallet-modal-other-wrap" hidden>
+            <span>₹</span>
+            <input
+              type="number"
+              id="wallet-modal-other"
+              min="${UPI_MIN}"
+              max="${UPI_MAX}"
+              step="1"
+              inputmode="numeric"
+              data-i18n-placeholder="wallet.otherPlaceholder"
+              placeholder="Enter amount"
+              aria-label="Other amount"
             />
+          </span>
+          <p class="wallet-pay__label" data-phone-only data-i18n="wallet.payUsing">Pay using UPI</p>
+          <div id="wallet-modal-apps" class="wallet-pay__apps" data-phone-only role="radiogroup" aria-label="UPI app"></div>
+          <p class="wallet-pay__hint" data-phone-only data-i18n="wallet.appHint">Actual app selection depends on the phone and installed UPI applications.</p>
+          <button type="button" class="wallet-pay__btn" id="wallet-modal-pay">Pay</button>
+          <button type="button" class="wallet-pay__qr-toggle" id="wallet-modal-qr-toggle" data-phone-only aria-expanded="false" aria-controls="wallet-modal-qr">Show QR code</button>
+          <div class="wallet-pay__qr" id="wallet-modal-qr" hidden>
+            <span id="wallet-modal-qr-caption">Scan with any UPI app and pay</span>
+            <img src="${qrImageUrl()}" alt="UPI QR code" width="170" height="170" loading="lazy" />
           </div>
-          <p class="premium-modal__amount">
-            <span data-i18n="wallet.amount">Amount:</span> <strong id="wallet-modal-amount">₹${DEFAULT_PLANS[0]?.amount_inr || AC.PREMIUM_PACK_AMOUNT_INR}</strong>
-          </p>
-          <p id="wallet-modal-plan-summary" class="premium-modal__plan-summary"></p>
-          <ol class="premium-modal__steps" id="wallet-modal-upi-steps">
-            <li>Select an amount, scan the QR code, and complete payment in PhonePe or any UPI app.</li>
-            <li>
-              Within 2 hours you will get a coupon code on your email or phone.
-              To get it ASAP, call
-              <strong id="wallet-modal-phone">${formatContactPhoneDisplay(AC.CONTACT_PHONE || AC.PREMIUM_CONTACT_PHONE)}</strong>.
-            </li>
-          </ol>
-          <div class="premium-modal__ios-iap" id="wallet-modal-ios-iap" hidden>
-            <p class="premium-modal__steps">Apple requires in-app purchase on iPhone. Choose an amount, then tap Buy with Apple.</p>
-            <button type="button" id="wallet-modal-apple-buy">Buy with Apple</button>
-          </div>
-          <form id="wallet-modal-txn-form" class="premium-modal__form premium-modal__txn-form" autocomplete="off">
-            <div class="form-field">
-              <label for="wallet-modal-txn" data-i18n="wallet.txn">Enter last 4 digits of your Transaction id :</label>
-              <input
-                type="text"
-                id="wallet-modal-txn"
-                inputmode="numeric"
-                required
-                minlength="4"
-                maxlength="4"
-                pattern="[0-9]{4}"
-                placeholder="e.g. 4821"
-                autocomplete="off"
-                spellcheck="false"
-              />
-            </div>
-            <div class="form-field form-field--submit">
-              <button type="submit" id="wallet-modal-get-coupon" data-i18n="wallet.getCoupon">Get Coupon code</button>
-            </div>
-          </form>
-          <form id="wallet-modal-form" class="premium-modal__form" autocomplete="off">
-            <div class="form-field">
-              <label for="wallet-modal-coupon" data-i18n="wallet.coupon">Enter coupon code sended to your mail</label>
-              <input
-                type="text"
-                id="wallet-modal-coupon"
-                required
-                minlength="${AC.COUPON_CODE_MIN_LENGTH || 4}"
-                maxlength="${AC.COUPON_CODE_MAX_LENGTH || 32}"
-                placeholder="e.g. ${(AC.WALLET_COUPON_PREFIX_BY_AMOUNT && AC.WALLET_COUPON_PREFIX_BY_AMOUNT[(AC.WALLET_TOPUP_DEFAULTS && AC.WALLET_TOPUP_DEFAULTS[0] && AC.WALLET_TOPUP_DEFAULTS[0].amount_inr) || 51]) || "WL51"}-XXXX"
-                autocapitalize="characters"
-                spellcheck="false"
-              />
-            </div>
-            <div class="form-field form-field--submit">
-              <button type="submit" id="wallet-modal-submit" data-i18n="wallet.verify">Verify</button>
-            </div>
-          </form>
         </div>
         <div id="wallet-modal-success-panel" class="premium-modal__panel premium-modal__panel--success" hidden>
           <p class="premium-modal__success" data-i18n="wallet.updated">Wallet updated.</p>
+          <button type="button" class="wallet-pay__again" id="wallet-modal-reopen" data-i18n="wallet.openAgain" hidden>Open the UPI app again</button>
           <button type="button" class="premium-modal__done" id="wallet-modal-done" data-i18n="wallet.continue">Continue</button>
         </div>
         <p id="wallet-modal-status" class="status premium-modal__status" role="status" aria-live="polite" hidden></p>
@@ -269,49 +338,32 @@
     memberEl = overlay.querySelector("#wallet-modal-member");
     summaryPanel = overlay.querySelector("#wallet-modal-summary-panel");
     addMoneyBtn = overlay.querySelector("#wallet-modal-add-btn");
-    txnForm = overlay.querySelector("#wallet-modal-txn-form");
-    form = overlay.querySelector("#wallet-modal-form");
-    amountEl = overlay.querySelector("#wallet-modal-amount");
-    planSummaryEl = overlay.querySelector("#wallet-modal-plan-summary");
-    contactPhoneEl = overlay.querySelector("#wallet-modal-phone");
+    payBtn = overlay.querySelector("#wallet-modal-pay");
+    otherWrap = overlay.querySelector("#wallet-modal-other-wrap");
+    otherInput = overlay.querySelector("#wallet-modal-other");
     successPanel = overlay.querySelector("#wallet-modal-success-panel");
+    successTextEl = overlay.querySelector("#wallet-modal-success-panel .premium-modal__success");
+    reopenBtn = overlay.querySelector("#wallet-modal-reopen");
     paymentPanel = overlay.querySelector("#wallet-modal-payment-panel");
     planPickerEl = overlay.querySelector("#wallet-modal-plan-picker");
+    appPickerEl = overlay.querySelector("#wallet-modal-apps");
     plansNoteEl = overlay.querySelector("#wallet-modal-plans-note");
     if (plansNoteEl) plansNoteEl.textContent = paidPlanNote();
 
-    const iosIap = overlay.querySelector("#wallet-modal-ios-iap");
-    const appleBuy = overlay.querySelector("#wallet-modal-apple-buy");
-    if (iosIap) iosIap.hidden = !isIosNativeApp();
-    if (appleBuy) {
-      appleBuy.addEventListener("click", async () => {
-        if (busy) return;
-        if (!AUTH.getToken()) {
-          showStatus("Please sign in first, then buy with Apple.", true);
-          return;
-        }
-        const plan = planById(selectedPlanId);
-        const amount = Number(plan?.amount_inr) || 0;
-        const iap = global.SaptarishiIosIap;
-        if (!iap || typeof iap.buyWalletCredit !== "function") {
-          showStatus("Apple purchase is not ready in this build.", true);
-          return;
-        }
-        setBusy(true);
-        showStatus("Contacting the App Store…", false);
-        try {
-          const result = await iap.buyWalletCredit(amount);
-          setBusy(false);
-          const tx = result && result.transactionId ? ` Apple ID ${result.transactionId}.` : "";
-          showSuccess(
-            `Apple payment received.${tx} Wallet credit is applied after App Store confirmation. If it is delayed, WhatsApp support with that ID.`
-          );
-        } catch (err) {
-          setBusy(false);
-          showStatus(err.message || "Could not complete Apple purchase.", true);
-        }
-      });
+    qrToggleBtn = overlay.querySelector("#wallet-modal-qr-toggle");
+    qrBoxEl = overlay.querySelector("#wallet-modal-qr");
+    if (qrToggleBtn) {
+      qrToggleBtn.addEventListener("click", () => setQrOpen(qrBoxEl ? qrBoxEl.hidden : false));
     }
+    qrCaptionEl = overlay.querySelector("#wallet-modal-qr-caption");
+    if (onComputer) {
+      // A computer cannot open UPI apps: no app list, the QR shows above "I have paid".
+      overlay.querySelectorAll("[data-phone-only]").forEach((node) => {
+        node.hidden = true;
+      });
+      if (qrBoxEl && payBtn) payBtn.before(qrBoxEl);
+    }
+    setQrOpen(onComputer);
 
     overlay.querySelector("#wallet-modal-close").addEventListener("click", () => close(false));
     overlay.querySelector("#wallet-modal-done").addEventListener("click", () => close(true));
@@ -335,81 +387,60 @@
       }
     });
 
-    const txnInput = overlay.querySelector("#wallet-modal-txn");
-    if (txnInput) {
-      txnInput.addEventListener("input", () => {
-        txnInput.value = txnInput.value.replace(/\D/g, "").slice(0, 4);
+    if (otherInput) {
+      otherInput.addEventListener("input", () => {
+        showStatus("");
+        updateSelectedPlanDisplay();
       });
     }
-    if (txnForm) {
-      txnForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        if (busy) return;
-        if (!AUTH.getToken()) {
-          showStatus("Please sign in first, then request your coupon code.", true);
-          return;
-        }
-        if (typeof AUTH.requestWalletCoupon !== "function") {
-          showStatus("Refresh the page, then try Get Coupon code again.", true);
-          return;
-        }
-        const digits = (txnInput && txnInput.value ? txnInput.value : "").replace(/\D/g, "");
-        if (digits.length !== 4) {
-          showStatus("Enter the last 4 digits of your transaction id.", true);
-          return;
-        }
-        const plan = planById(selectedPlanId);
-        const amount = Number(plan?.amount_inr) || 0;
-        if (!amount) {
-          showStatus("Select an amount first.", true);
-          return;
-        }
-        setBusy(true);
-        showStatus("Sending email…", false);
-        try {
-          const payload = await AUTH.requestWalletCoupon({
-            transactionLast4: digits,
-            amountInr: amount
-          });
-          setBusy(false);
-          showStatus(
-            payload.message ||
-              `Email sent. ₹${amount} is recharged. We will send the coupon code soon.`,
-            false
-          );
-        } catch (err) {
-          setBusy(false);
-          showStatus(err.message || "Could not send the email.", true);
-        }
-      });
+    if (reopenBtn) {
+      reopenBtn.addEventListener("click", () => openUpiApp(lastUpiLink));
     }
-
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (busy) return;
-
-      if (!AUTH.getToken()) {
-        showStatus("Please sign in first, then verify your coupon code.", true);
-        return;
-      }
-
-      const coupon = overlay.querySelector("#wallet-modal-coupon").value.trim();
-      setBusy(true);
-      startLoading();
-      try {
-        const payload = await AUTH.activateWalletTopup(coupon);
-        stopLoading();
-        setBusy(false);
-        showSuccess(payload.message || "Wallet topped up.");
-        renderWalletSummary(payload.user || payload.usage);
-      } catch (err) {
-        stopLoading();
-        setBusy(false);
-        showStatus(err.message || "Could not verify coupon code.", true);
-      }
-    });
+    if (payBtn) payBtn.addEventListener("click", onPay);
 
     renderPlanPicker();
+    renderAppPicker();
+  }
+
+  async function onPay() {
+    if (busy) return;
+    if (!AUTH.getToken()) {
+      showStatus("Please sign in first, then add money.", true);
+      return;
+    }
+    if (typeof AUTH.upiTopupWallet !== "function") {
+      showStatus("Refresh the page, then tap Pay again.", true);
+      return;
+    }
+    const amount = selectedAmount();
+    if (!amount) {
+      showStatus(`Enter an amount from ${formatInr(UPI_MIN)} to ${formatInr(UPI_MAX)}.`, true);
+      if (otherInput && selectedPlanId === OTHER_PLAN_ID) otherInput.focus();
+      return;
+    }
+    const plan = planById(selectedPlanId);
+    const buyUnlimited = Boolean(plan && plan.buy_unlimited);
+    // On a computer the money was paid by scanning the QR.
+    const appId = onComputer ? "qr" : selectedAppId;
+    lastUpiLink = onComputer ? "" : upiLink(appId, amount);
+
+    setBusy(true);
+    startLoading();
+    try {
+      const payload = await AUTH.upiTopupWallet({ amountInr: amount, upiApp: appId, buyUnlimited });
+      stopLoading();
+      setBusy(false);
+      const added = payload.message || `${formatInr(amount)} added to your wallet.`;
+      showSuccess(onComputer ? added : `${added} Finish the payment in your UPI app.`, {
+        showReopen: !onComputer
+      });
+      renderWalletSummary(payload.user || payload.usage);
+      if (!onComputer) openUpiApp(lastUpiLink);
+    } catch (err) {
+      stopLoading();
+      setBusy(false);
+      showStatus(err.message || "Could not add money. Try again.", true);
+    }
   }
 
   function formatMemberSince(iso) {
@@ -432,7 +463,7 @@
         : AUTH.getWalletBalance
           ? AUTH.getWalletBalance(usage)
           : Math.max(0, Math.floor(Number(usage.wallet_balance_inr) || 0));
-    const freeLimit = AC.FREE_BIRTHS_PER_USER ?? 2;
+    const freeLimit = AC.FREE_BIRTHS_PER_USER ?? 1;
     const freeLeft = AUTH.getFreeBirthsRemaining
       ? AUTH.getFreeBirthsRemaining(usage)
       : Math.max(0, freeLimit - (Number(usage.free_births_used) || 0));
@@ -478,7 +509,7 @@
   }
 
   function showSummaryView() {
-    if (titleEl) titleEl.textContent = "Wallet";
+    if (titleEl) titleEl.textContent = tr("wallet.title", "Wallet");
     if (leadEl) {
       leadEl.textContent = "";
       leadEl.hidden = true;
@@ -490,10 +521,9 @@
   }
 
   function showAddMoneyView({ message = "" } = {}) {
-    if (titleEl) titleEl.textContent = "Add money to wallet";
+    if (titleEl) titleEl.textContent = tr("profile.addWallet", "Add money");
     if (leadEl) {
-      const text =
-        message || (isIosNativeApp() ? "Select an amount, then buy with Apple." : "");
+      const text = message || "";
       leadEl.textContent = text;
       leadEl.hidden = !text;
     }
@@ -506,20 +536,6 @@
   async function loadWalletInfo() {
     try {
       const payload = await AUTH.fetchWalletInfo();
-      if (Array.isArray(payload.topup_plans) && payload.topup_plans.length) {
-        plans = payload.topup_plans.map((plan) => ({
-          id: plan.id,
-          amount_inr: plan.amount_inr,
-          credit_inr: plan.credit_inr ?? plan.amount_inr
-        }));
-        if (!plans.some((plan) => plan.id === selectedPlanId)) {
-          selectedPlanId = plans[0].id;
-        }
-        renderPlanPicker();
-      }
-      if (contactPhoneEl && payload.contact_phone) {
-        contactPhoneEl.textContent = formatContactPhoneDisplay(payload.contact_phone);
-      }
       renderWalletSummary({
         ...(AUTH.getUsage() || AUTH.getUser() || {}),
         wallet_balance_inr:
@@ -527,32 +543,23 @@
       });
     } catch {
       renderWalletSummary();
-      renderPlanPicker();
     }
   }
 
   function setBusy(value) {
     busy = value;
-    for (const node of [txnForm, form]) {
-      if (!node) continue;
-      node.querySelectorAll("input, button").forEach((el) => {
-        el.disabled = value;
-      });
-    }
-    if (planPickerEl) {
-      planPickerEl.querySelectorAll("input").forEach((el) => {
+    if (paymentPanel) {
+      paymentPanel.querySelectorAll("input, button").forEach((el) => {
         el.disabled = value;
       });
     }
     const closeBtn = overlay.querySelector("#wallet-modal-close");
     if (closeBtn) closeBtn.disabled = value;
-    const appleBuy = overlay.querySelector("#wallet-modal-apple-buy");
-    if (appleBuy) appleBuy.disabled = value;
   }
 
   function startLoading() {
     if (CU && CU.startStatusLoading) {
-      CU.startStatusLoading(statusEl, () => showStatus("Verifying coupon…"));
+      CU.startStatusLoading(statusEl, () => showStatus("Adding money…"));
       return;
     }
     if (LOADING && statusEl) {
@@ -562,7 +569,7 @@
     if (statusEl) {
       statusEl.hidden = false;
       statusEl.classList.remove("error");
-      statusEl.textContent = "Verifying coupon…";
+      statusEl.textContent = "Adding money…";
     }
   }
 
@@ -585,14 +592,14 @@
     statusEl.classList.toggle("error", Boolean(isError));
   }
 
-  function showSuccess(message) {
+  function showSuccess(message, { showReopen = false } = {}) {
     if (summaryPanel) summaryPanel.hidden = true;
     if (paymentPanel) paymentPanel.hidden = true;
     if (successPanel) {
       successPanel.hidden = false;
-      const text = successPanel.querySelector(".premium-modal__success");
-      if (text && message) text.textContent = message;
+      if (successTextEl && message) successTextEl.textContent = message;
     }
+    if (reopenBtn) reopenBtn.hidden = !showReopen;
     showStatus("");
     global.dispatchEvent(
       new CustomEvent("saptarishi-auth-changed", {
@@ -607,8 +614,7 @@
 
   function resetPanels() {
     if (successPanel) successPanel.hidden = true;
-    if (txnForm) txnForm.reset();
-    if (form) form.reset();
+    if (otherInput) otherInput.value = "";
     showStatus("");
   }
 
@@ -628,14 +634,27 @@
     }
   }
 
+  /** Pick the choice for a suggested amount: an exact match, ₹51 for small sums, else Other amount. */
+  function choosePlanForAmount(amountInr) {
+    const target = Math.ceil(Number(amountInr) || 0);
+    const exact = PLANS.find((plan) => Number(plan.amount_inr) === target && !plan.buy_unlimited);
+    if (exact) return exact.id;
+    const smallest = PLANS[0];
+    if (smallest && target <= Number(smallest.amount_inr)) return smallest.id;
+    if (otherInput && target >= UPI_MIN && target <= UPI_MAX) otherInput.value = String(target);
+    return OTHER_PLAN_ID;
+  }
+
   function openWalletModal(options = {}) {
+    // No wallet inside the iPhone app: Apple allows only its own In-App Purchase there.
+    if (isIosNativeApp()) return Promise.resolve(false);
     ensureWalletModalMounted();
     resetPanels();
 
-    if (options.selectedPlanId && plans.some((plan) => plan.id === options.selectedPlanId)) {
+    if (options.selectedPlanId && planById(options.selectedPlanId)) {
       selectedPlanId = options.selectedPlanId;
     } else if (options.suggestedAmountInr != null) {
-      selectedPlanId = closestPlanIdForAmount(options.suggestedAmountInr);
+      selectedPlanId = choosePlanForAmount(options.suggestedAmountInr);
     }
     renderPlanPicker();
     renderWalletSummary();
@@ -648,10 +667,6 @@
 
     if (wantsAddMoney(options)) {
       showAddMoneyView({ message: options.message || "" });
-      const txnFocus = overlay.querySelector("#wallet-modal-txn");
-      if (txnFocus && !isIosNativeApp()) {
-        window.requestAnimationFrame(() => txnFocus.focus());
-      }
     } else {
       showSummaryView();
     }

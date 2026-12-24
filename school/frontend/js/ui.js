@@ -30,6 +30,32 @@ const UI = (() => {
     return `${h}:${String(mi).padStart(2, "0")} ${suffix}`;
   }
 
+  /** Period rows in order, with the school's lunch row placed before the first period that starts at or after lunch. */
+  function withLunch(numbers, starts, times, periodRow, lunchRow) {
+    const from = String(times.lunch_from || "").slice(0, 5);
+    const to = String(times.lunch_to || "").slice(0, 5);
+    if (!from || !to) return numbers.map(periodRow).join("");
+    const lunch = lunchRow(`${fmtTime(from)} - ${fmtTime(to)}`);
+    let html = "";
+    let placed = false;
+    numbers.forEach((n) => {
+      if (!placed && starts[n] && starts[n] >= from) {
+        html += lunch;
+        placed = true;
+      }
+      html += periodRow(n);
+    });
+    return placed ? html : html + lunch;
+  }
+
+  /** Assembly time and Saturday closing, for the top of a timetable. */
+  function dayNote(times) {
+    const parts = [];
+    if (times.assembly_from && times.assembly_to) parts.push(`Assembly ${fmtTime(times.assembly_from)} - ${fmtTime(times.assembly_to)}`);
+    if (times.saturday_close_time) parts.push(`Saturday ends ${fmtTime(times.saturday_close_time)}`);
+    return parts.join(" · ");
+  }
+
   const fmtDateTime = (value) => (value ? `${fmtDate(value)}, ${fmtTime(value)}` : "-");
 
   function fmtMonth(ym) {
@@ -247,8 +273,11 @@ const UI = (() => {
 
   // ---------- location check-in ----------
   // A school with a map pin opens Check-In only inside its campus. Only the check-in card asks for location,
-  // so students and anyone not checking in are never asked.
+  // so students and anyone not checking in are never asked. Location is asked for only when the person taps
+  // Check location, and Settings is mentioned only after the phone has said no (App Store guideline 5.1.1).
   const IN_APP = /MPSPortalApp/.test(navigator.userAgent || "");
+  // The iPhone app marks the page at load. Its WebView can report "denied" before iOS has ever asked.
+  const inIosApp = () => document.documentElement.classList.contains("mps-native-ios");
   const NO_DEVICE_HELP = "If this device (like a laptop or desktop) has no location service, log in on your mobile phone to check in, or ask the principal to mark your attendance.";
 
   function metresBetween(lat1, lng1, lat2, lng2) {
@@ -273,6 +302,7 @@ const UI = (() => {
   }
 
   function blockedHelp() {
+    if (inIosApp()) return "Location is off for the RV Smart ERP app, so Check-In cannot confirm you are inside the school campus. You can turn it on in Settings &rarr; RV Smart ERP &rarr; Location, or ask the principal to mark your attendance.";
     if (IN_APP) return "Location is not allowed for this app. Turn on Location in your phone, then allow Location for the RV Smart ERP app in phone Settings &rarr; Apps &rarr; Permissions. If there is no Location option, update the app.";
     return "Location is blocked for this website. Turn on Location in your phone or tab, then allow location for this site (tap the lock icon next to the web address &rarr; Location &rarr; Allow) and tap Check again.";
   }
@@ -298,12 +328,14 @@ const UI = (() => {
     const radius = Number(campus.radius_m) || 150;
     let last = null;
 
+    // retry: true shows "Check again"; a string shows that label instead.
     const show = (html, tone, retry) => {
       if (!note) return;
       const color = tone === "ok" ? "var(--success, #1b7f3b)" : tone === "bad" ? "var(--danger, #b42318)" : "inherit";
-      note.innerHTML = `<div style="color:${color}">${html}</div>${retry ? '<button class="btn btn-light btn-sm" type="button" data-geo-retry style="margin-top:6px"><i class="fa fa-refresh"></i> Check again</button>' : ""}`;
+      const label = typeof retry === "string" ? `<i class="fa fa-map-marker"></i> ${retry}` : '<i class="fa fa-refresh"></i> Check again';
+      note.innerHTML = `<div style="color:${color}">${html}</div>${retry ? `<button class="btn btn-light btn-sm" type="button" data-geo-retry style="margin-top:6px">${label}</button>` : ""}`;
       const again = note.querySelector("[data-geo-retry]");
-      if (again) again.addEventListener("click", () => check(0));
+      if (again) again.addEventListener("click", () => check(0, true));
     };
 
     // Inside the campus with an exact enough reading, or a message saying why not.
@@ -328,14 +360,20 @@ const UI = (() => {
       else show(`<i class="fa fa-map-marker"></i> Could not get your location. Turn on Location (GPS) in your phone or tab and tap Check again. ${NO_DEVICE_HELP}`, "bad", true);
     };
 
-    async function check(maxAge) {
+    // tapped: the person asked for the check, so the phone may show its location question.
+    async function check(maxAge, tapped) {
       btn.disabled = true;
       if (!window.isSecureContext || !navigator.geolocation) {
         show(`<i class="fa fa-ban"></i> This device or browser has no location service, so it cannot confirm you are inside the school campus. ${NO_DEVICE_HELP}`, "bad", false);
         return null;
       }
       const state = await locationPermission();
-      if (state === "denied") { show(`<i class="fa fa-ban"></i> ${blockedHelp()}`, "bad", true); return null; }
+      // A browser that has blocked the site never asks again. In the iPhone app only a real "no" from iOS counts.
+      if (state === "denied" && !inIosApp()) { show(`<i class="fa fa-ban"></i> ${blockedHelp()}`, "bad", true); return null; }
+      if (state !== "granted" && !tapped) {
+        show('<i class="fa fa-map-marker"></i> Check-In needs your location to confirm you are inside the school campus. Tap Check location, then tap Allow when asked.', "", "Check location");
+        return null;
+      }
       show(state === "granted"
         ? '<i class="fa fa-spinner fa-spin"></i> Checking your location&hellip;'
         : '<i class="fa fa-map-marker"></i> Check-In needs your location to confirm you are inside the school campus. Tap Allow when asked.', "", false);
@@ -352,7 +390,7 @@ const UI = (() => {
 
     btn.addEventListener("click", async () => {
       // A fresh reading at the moment of check-in; one from the last half minute is fine.
-      const fresh = last && Date.now() - last.timestamp < 30000 ? last : await check(0);
+      const fresh = last && Date.now() - last.timestamp < 30000 ? last : await check(0, true);
       if (!fresh || !judge(fresh)) return;
       const { latitude, longitude, accuracy } = fresh.coords;
       if (await run(() => MPS.post(path, { latitude, longitude, accuracy }))) reload();
@@ -1188,24 +1226,29 @@ const UI = (() => {
     },
 
     async timetable(view, path, slot) {
-      const { days, periods } = await MPS.get(path);
+      const data = await MPS.get(path);
+      const { days, periods } = data;
       const today = new Date().toLocaleDateString("en-US", { weekday: "long" });
       const numbers = [...new Set(periods.map((p) => p.period))].sort((a, b) => a - b);
       const times = {};
-      periods.forEach((p) => (times[p.period] = `${fmtTime(p.start)} - ${fmtTime(p.end)}`));
+      const starts = {};
+      periods.forEach((p) => {
+        times[p.period] = `${fmtTime(p.start)} - ${fmtTime(p.end)}`;
+        starts[p.period] = String(p.start || "").slice(0, 5);
+      });
       const cell = (day, n) => {
         const p = periods.find((x) => x.day === day && x.period === n);
         return `<td class="slot ${day === today ? "today" : ""}">${p ? slot(p) : '<span class="muted">-</span>'}</td>`;
       };
-      const rows = numbers
-        .map((n) => `<tr><td class="period-col"><b>Period ${n}</b>${times[n]}</td>${days.map((d) => cell(d, n)).join("")}</tr>`)
-        .join("");
+      const rows = withLunch(numbers, starts, data,
+        (n) => `<tr><td class="period-col"><b>Period ${n}</b>${times[n]}</td>${days.map((d) => cell(d, n)).join("")}</tr>`,
+        (label) => `<tr class="lunch-row"><td class="period-col"><b>Lunch</b>${label}</td><td colspan="${days.length}"><b>Lunch</b></td></tr>`);
       const grid = periods.length
         ? `<div class="table-wrap"><table class="table timetable"><thead><tr><th>Time</th>${days
             .map((d) => `<th class="${d === today ? "today" : ""}">${d}</th>`)
             .join("")}</tr></thead><tbody>${rows}</tbody></table></div>`
         : empty("Timetable not published yet.", "fa-clock-o");
-      view.innerHTML = card("Weekly Timetable", grid, { icon: "fa-clock-o", flush: true, actions: '<span class="small muted">Break: 10:00 - 10:20 AM</span>' });
+      view.innerHTML = card("Weekly Timetable", grid, { icon: "fa-clock-o", flush: true, actions: `<span class="small muted">${dayNote(data)}</span>` });
     },
   };
 
@@ -1214,6 +1257,8 @@ const UI = (() => {
     fmtDate,
     eventSpan,
     fmtTime,
+    withLunch,
+    dayNote,
     fmtDateTime,
     fmtMonth,
     money,

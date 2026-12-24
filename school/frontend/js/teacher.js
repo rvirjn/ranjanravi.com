@@ -22,7 +22,7 @@
         <button class="btn" id="checkoutBtn" type="button"><i class="fa fa-sign-out"></i> Check out</button>
         <p class="small muted" style="margin-top:8px">${note}</p>`;
     } else if (c.checkin_block === "before") {
-      action = `<p style="margin:0">Check-in is not allowed before school timing.</p>`;
+      action = `<p style="margin:0">${c.checkin_opens ? `Check-in opens at ${fmtTime(c.checkin_opens)}.` : "Check-in is not allowed before school timing."}</p>`;
     } else if (c.checkin_open === false) {
       action = `<p style="margin:0">Check-in is not allowed after school closing time.</p>`;
     } else {
@@ -115,8 +115,17 @@
         ${stat("HW/CW Today", d.class_teacher_of ? (d.diary_posted_today ? "Posted" : "Not posted") : "-", { icon: "fa-whatsapp", tone: d.class_teacher_of && !d.diary_posted_today ? "warn" : "ok", sub: d.class_teacher_of || "", href: "#diary" })}
       </div>
       <div class="grid grid-2">
-        ${card(`Today's Schedule (${d.weekday})`, list(d.schedule, (p) => `<li><div class="period-chip"><b>Period ${p.period}</b>${fmtTime(p.start)} - ${fmtTime(p.end)}</div>
-            <div class="grow"><div class="title">${esc(p.subject)} ${p === next ? badge("Next", "success") : ""}</div><div class="meta">${esc(p.class_label)}</div></div></li>`, "No classes today.", "fa-smile-o"),
+        ${card(`Today's Schedule (${d.weekday})`, d.schedule.length ? `<ul class="list">${UI.withLunch(
+            d.schedule.map((_, i) => i),
+            d.schedule.map((p) => String(p.start || "").slice(0, 5)),
+            d.day_times || {},
+            (i) => {
+              const p = d.schedule[i];
+              return `<li><div class="period-chip"><b>Period ${p.period}</b>${fmtTime(p.start)} - ${fmtTime(p.end)}</div>
+            <div class="grow"><div class="title">${esc(p.subject)} ${p === next ? badge("Next", "success") : ""}</div><div class="meta">${esc(p.class_label)}</div></div></li>`;
+            },
+            (label) => `<li><div class="period-chip"><b>Lunch</b>${label}</div><div class="grow"><div class="title">Lunch</div></div></li>`
+          )}</ul>` : empty("No classes today.", "fa-smile-o"),
           { icon: "fa-clock-o", flush: true, actions: '<a class="small" href="#timetable">Full timetable</a>' })}
         ${card("Duties & Substitutions", list(d.duties, (x) => `<li>${dateChip(x.date)}<div class="grow"><div class="title">${esc(x.type)}</div><div class="meta">${esc(x.detail)}</div></div></li>`, "No upcoming duties.", "fa-briefcase"),
           { icon: "fa-briefcase", flush: true, actions: '<a class="small" href="#duties">All</a>' })}

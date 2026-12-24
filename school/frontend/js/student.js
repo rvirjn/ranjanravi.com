@@ -99,12 +99,17 @@
     const overdueHw = d.pending_homework.filter((h) => h.status === "Overdue").length;
 
     const schedule = d.schedule.length
-      ? `<ul class="list">${d.schedule
-          .map(
-            (p) => `<li><div class="period-chip"><b>Period ${p.period}</b>${fmtTime(p.start)} - ${fmtTime(p.end)}</div>
-            <div class="grow"><div class="title">${esc(p.subject)}</div><div class="meta">${esc(p.teacher_name)}</div></div></li>`
-          )
-          .join("")}</ul>`
+      ? `<ul class="list">${UI.withLunch(
+          d.schedule.map((_, i) => i),
+          d.schedule.map((p) => String(p.start || "").slice(0, 5)),
+          d.day_times || {},
+          (i) => {
+            const p = d.schedule[i];
+            return `<li><div class="period-chip"><b>Period ${p.period}</b>${fmtTime(p.start)} - ${fmtTime(p.end)}</div>
+            <div class="grow"><div class="title">${esc(p.subject)}</div><div class="meta">${esc(p.teacher_name)}</div></div></li>`;
+          },
+          (label) => `<li><div class="period-chip"><b>Lunch</b>${label}</div><div class="grow"><div class="title">Lunch</div></div></li>`
+        )}</ul>`
       : empty("No classes today. Enjoy your holiday!", "fa-smile-o");
 
     const homework = d.pending_homework.length

@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 ranjanravi.com. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
 
 /** Shared UI constants (keep in sync with backend/utils/constant.py where applicable). */
 const _DEPLOY_PREFIX =
@@ -6,23 +6,35 @@ const _DEPLOY_PREFIX =
     ? window.SAPTARISHI_DEPLOY_PREFIX
     : "";
 
+/** Repo-root deploy (Cloudflare /html/…) vs files nested under /frontend/ (Docker, GitHub Pages). */
+const _staticRoot = function () {
+  const path = typeof location !== "undefined" ? String(location.pathname || "/") : "/";
+  const front = path.indexOf("/frontend/");
+  if (front >= 0) return path.slice(0, front) + "/frontend";
+  const html = path.indexOf("/html/");
+  if (html >= 0) return path.slice(0, html);
+  const mobile = path.indexOf("/mobile/");
+  if (mobile >= 0) return path.slice(0, mobile);
+  return String(_DEPLOY_PREFIX || "") + "/frontend";
+}
+
 const SAPTARISHI_CONSTANTS = {
   // --- Runtime / deploy ---
   /** Empty on subdomain/Docker; "/saptarishi" on GitHub Pages subdirectory deploy. */
   DEPLOY_PREFIX: _DEPLOY_PREFIX,
   FLASK_PORT: 8081,
   /** Document base for relative assets when the browser shows /kundali, /auspicious, etc. */
-  HTML_BASE: _DEPLOY_PREFIX + "/frontend/html/",
-  /** Production API (AWS). Local UI uses localhost:8081 instead. */
+  HTML_BASE: _staticRoot() + "/html/",
+  /** Production API (Render). Local UI uses localhost:8081 instead. */
   PRODUCTION_API_ORIGIN: "https://saptarishiapi.ranjanravi.com",
   /** Public site (privacy, emails, native app). */
   SITE_NAME: "Saptarishi",
-  SITE_ORIGIN: "https://saptarishi.ranjanravi.com",
-  OPERATOR_NAME: "ranjanravi.com",
+  SITE_ORIGIN: "https://saptarishi.raviramamangalam.com",
+  OPERATOR_NAME: "Raviramamangalam Group Pvt Ltd",
   /** Public / app contact. Change these; support and phone aliases follow below. */
   CONTACT_EMAIL: "support@raviramamangalam.com",
   CONTACT_PHONE: "9189336655",
-  PRIVACY_LAST_UPDATED: "22 October 2026",
+  PRIVACY_LAST_UPDATED: "22 December 2026",
   CHILDREN_PRIVACY_MIN_AGE: 13,
 
   /** Birth-form place dropdown (kundali, remedy, auspicious, compare). */
@@ -35,7 +47,7 @@ const SAPTARISHI_CONSTANTS = {
     "Motihari, India"
   ],
   /** Country/state/district list for the birth-place wheels. */
-  PLACES_DATA_PATH: _DEPLOY_PREFIX + "/frontend/public_data/places.json",
+  PLACES_DATA_PATH: _staticRoot() + "/public_data/places.json",
   PLACES_DATA_VERSION: "3",
   PLACE_OTHER_VALUE: "__other__",
 
@@ -83,16 +95,32 @@ const SAPTARISHI_CONSTANTS = {
   API_PLACE_PATH: "/api/place",
   API_AUSPICIOUS_PATH: "/api/auspicious",
   API_FUTURE_PATH: "/api/future",
+  /** Kundali page Timeline: every Future topic in one call. */
+  API_FUTURE_ALL_PATH: "/api/future/all",
   API_ASK_PATH: "/api/ask",
+  API_ASK_AREAS_PATH: "/api/ask/areas",
   API_PLANET_DATABASE_PATH: "/api/planet-database?v=4",
   ASK_AI_MAX_QUESTION_LENGTH: 800,
+  /** Ask Granth: this much covers ASK_GRANTH_ANSWERS_PER_CHARGE answers found in the books, taken only when found (keep in sync with backend). */
+  ASK_GRANTH_ANSWER_CHARGE_INR: 51,
+  ASK_GRANTH_ANSWERS_PER_CHARGE: 3,
+  /** Free general AI answers, offered only when the books have no answer. */
+  ASK_GRANTH_GENERAL_FREE: 5,
+  /** Fewer words than this is not a full question. */
+  ASK_GRANTH_MIN_QUESTION_WORDS: 4,
   LOGIN_REQUIRED_FOR_CHART_MESSAGE: "Register or sign in to generate a kundali.",
   API_AUTH_REGISTER_PATH: "/api/auth/register",
+  API_AUTH_SIGNUP_CODE_PATH: "/api/auth/signup/code",
+  API_AUTH_SIGNUP_VERIFY_PATH: "/api/auth/signup/verify",
+  API_AUTH_LOGIN_CODE_PATH: "/api/auth/login/code",
+  API_AUTH_LOGIN_VERIFY_PATH: "/api/auth/login/verify",
   API_AUTH_LOGIN_PATH: "/api/auth/login",
   API_AUTH_EMAIL_VERIFY_PATH: "/api/auth/email/verify",
   API_AUTH_EMAIL_RESEND_PATH: "/api/auth/email/resend",
   API_AUTH_PROFILE_PATH: "/api/auth/profile",
   API_AUTH_PROFILE_UPDATE_PATH: "/api/auth/profile/update",
+  /** Profile page: a code to the new mobile (WhatsApp) or the new email, checked with API_AUTH_SIGNUP_VERIFY_PATH. */
+  API_AUTH_PROFILE_CODE_PATH: "/api/auth/profile/code",
   API_AUTH_PASSWORD_UPDATE_PATH: "/api/auth/password/update",
   API_AUTH_PASSWORD_FORGOT_PATH: "/api/auth/password/forgot",
   API_AUTH_ACCOUNT_DELETE_PATH: "/api/auth/account/delete",
@@ -127,26 +155,45 @@ const SAPTARISHI_CONSTANTS = {
   PREMIUM_UNLIMITED_AMOUNT_INR: 599,
   PREMIUM_UNLIMITED_MONTHS: 1,
   PREMIUM_AMOUNT_INR: 599,
-  /** Per named birth after the free births: opens its kundali and remedies (keep in sync with backend). */
+  /** Per new birth date after the free one: opens its kundali and remedies (keep in sync with backend). */
   BIRTH_CHARGE_INR: 51,
   /** Legacy alias for BIRTH_CHARGE_INR. */
   QUERY_CHARGE_INR: 51,
-  /** Every logged-in user: first N births open free, whatever the wallet balance. */
-  FREE_BIRTHS_PER_USER: 2,
+  /** Every logged-in user: the first N birth dates open free, whatever the wallet balance. */
+  FREE_BIRTHS_PER_USER: 1,
   SUPPORT_WHATSAPP_MESSAGE: "Hi, I need support with Saptarishi.",
   SUPPORT_EMAIL_SUBJECT: "Saptarishi support",
   SUPPORT_EMAIL_BODY: "Hi,\n\nI need help with Saptarishi.\n\n",
-  PREMIUM_SCANNER_IMAGE: _DEPLOY_PREFIX + "/frontend/images/RaviRanjanScanner.png",
+  PREMIUM_SCANNER_IMAGE: _staticRoot() + "/images/RaviRanjanScanner.png",
 
   // --- Wallet / astrologer (defaults; live values from data.json via GET /api/wallet) ---
   ASTROLOGER_NAME: "Ravi Ranjan",
   ASTROLOGER_CALL_RATE_INR_PER_MIN: 21,
   ASTROLOGER_ASK_RATE_INR_PER_MIN: 21,
   ASTROLOGER_MIN_BALANCE_INR: 21,
+  /** Add money choices. ₹599 also turns on the Unlimited plan (same as PREMIUM_UNLIMITED_AMOUNT_INR). */
   WALLET_TOPUP_DEFAULTS: [
-    { id: "wallet_51", amount_inr: 51, credit_inr: 51 },
-    { id: "wallet_500", amount_inr: 500, credit_inr: 500 },
-    { id: "wallet_1899", amount_inr: 1899, credit_inr: 1899 }
+    { id: "wallet_51", amount_inr: 51, credit_inr: 51, detail_key: "wallet.plan51", detail: "1 kundali, new birth" },
+    {
+      id: "upi_unlimited",
+      amount_inr: 599,
+      credit_inr: 599,
+      detail_key: "wallet.planUnlimited",
+      detail: "Unlimited",
+      buy_unlimited: true
+    }
+  ],
+  /** UPI payee for Pay. Money is added on the Pay tap until a payment gateway is in (keep limits in sync with backend). */
+  WALLET_UPI_ID: "8184046618@ybl",
+  WALLET_UPI_NAME: "RAVI RANJAN",
+  WALLET_UPI_NOTE: "Saptarishi wallet",
+  WALLET_UPI_MIN_INR: 1,
+  WALLET_UPI_MAX_INR: 10000,
+  WALLET_UPI_APPS: [
+    { id: "gpay", name: "Google Pay", icon: _staticRoot() + "/images/upi/gpay.svg" },
+    { id: "phonepe", name: "PhonePe", icon: _staticRoot() + "/images/upi/phonepe.svg" },
+    { id: "paytm", name: "Paytm", icon: _staticRoot() + "/images/upi/paytm.svg" },
+    { id: "upi", name: "Other UPI app", name_key: "wallet.otherApp", icon: _staticRoot() + "/images/upi/upi.svg" }
   ],
 
   // --- UI messages / display ---

@@ -330,6 +330,9 @@ button.th-sort:hover .fa, button.th-sort.active .fa { opacity: 1; }
 .timetable .slot span { font-size: 12px; color: var(--muted); }
 .timetable .today { background: var(--green-50); }
 .timetable th.today { background: var(--green-300); color: var(--green-900); }
+.timetable tr.lunch-row td { background: var(--warn-bg); color: var(--warn); }
+.timetable tr.lunch-row td.period-col b { color: var(--warn); }
+.timetable .slot.paused { opacity: .5; }
 
 /* ---------- Attendance calendar ---------- */
 .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }

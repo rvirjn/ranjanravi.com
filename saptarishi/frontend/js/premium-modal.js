@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 ranjanravi.com. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
 /** Buy Premium modal: pay from wallet only. */
 
 (function premiumModalModule(global) {
@@ -192,12 +192,14 @@
         const need = Math.max(0, Number(plan?.amount_inr || 0) - currentBalance());
         close(false);
         if (AUTH.openWalletFlow) {
+          // ₹599 in the wallet popup adds the money and turns the Unlimited plan on.
           await AUTH.openWalletFlow({
             message:
               need > 0
-                ? `Add at least ₹${need} to buy this plan from your wallet.`
+                ? `Pay ₹${plan?.amount_inr} to add it to your wallet and turn on the Unlimited plan.`
                 : "Add money to your wallet, then return to the Unlimited plan.",
-            suggestedAmountInr: need > 0 ? need : plan?.amount_inr
+            selectedPlanId: need > 0 ? "upi_unlimited" : undefined,
+            addMoney: true
           });
         }
       });
@@ -317,6 +319,13 @@
   }
 
   function openPremiumModal(options = {}) {
+    // No paid plans inside the iPhone app: Apple allows only its own In-App Purchase there.
+    if (
+      document.documentElement.classList.contains("saptarishi-native-ios") ||
+      /SaptarishiIosApp/i.test(navigator.userAgent || "")
+    ) {
+      return Promise.resolve(false);
+    }
     ensurePremiumModalMounted();
     resetPanels();
 

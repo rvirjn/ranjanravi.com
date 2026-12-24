@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 ranjanravi.com. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
 /** Lord strength comparison table (auspicious top slots + kundali compare). */
 (function lordComparisonModule() {
   const CHROME = {
@@ -35,107 +35,6 @@
   function ui(key, fallback) {
     const I18N = window.SaptarishiI18n;
     return I18N && I18N.t ? I18N.t(key) : fallback;
-  }
-
-  function isLordComparisonContentLocked() {
-    if (typeof canViewLockedPremiumContent === "function") {
-      return !canViewLockedPremiumContent();
-    }
-    if (typeof SaptarishiAuth !== "undefined" && SaptarishiAuth.isPremiumActive) {
-      return !SaptarishiAuth.isPremiumActive();
-    }
-    return true;
-  }
-
-  function openUnlockWalletFromLordBlur() {
-    if (currentMode !== "compare" && typeof SaptarishiAuth !== "undefined" && SaptarishiAuth.openPremiumFlow) {
-      SaptarishiAuth.openPremiumFlow({
-        message: "Muhurta needs the Unlimited plan. Pay from your wallet to open it."
-      });
-      return;
-    }
-    if (typeof openUnlockWalletFromBlur === "function") {
-      openUnlockWalletFromBlur();
-      return;
-    }
-    if (typeof SaptarishiAuth !== "undefined" && SaptarishiAuth.openUnlockFromBlur) {
-      SaptarishiAuth.openUnlockFromBlur({
-        message: "Add money to your wallet to unlock full details."
-      });
-      return;
-    }
-    if (typeof SaptarishiAuth !== "undefined" && SaptarishiAuth.openWalletFlow) {
-      SaptarishiAuth.openWalletFlow({
-        required: true,
-        addMoney: true,
-        message: "Add money to your wallet to unlock full details."
-      });
-    }
-  }
-
-  function bindBlurUnlock(el) {
-    if (!el || el.dataset.remedyUnlockBound === "1") return;
-    el.dataset.remedyUnlockBound = "1";
-    el.setAttribute("role", "button");
-    el.setAttribute("tabindex", "0");
-    el.setAttribute("title", "Add money to unlock");
-    el.setAttribute("aria-label", "Blurred text. Add money to wallet to unlock.");
-    const open = (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      openUnlockWalletFromLordBlur();
-    };
-    el.addEventListener("click", open);
-    el.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") open(event);
-    });
-  }
-
-  /** Blur text nodes while keeping colored chip/span markup. */
-  function blurLordComparisonSubtree(host) {
-    if (!host) return;
-    const text = String(host.textContent || "").trim();
-    if (!text || text === "—") return;
-    if (host.querySelector(".remedy-text--blurred, .lord-comparison-blur-wrap")) return;
-
-    const wrap = document.createElement("div");
-    wrap.className = "remedy-text--blurred lord-comparison-blur-wrap";
-    while (host.firstChild) wrap.appendChild(host.firstChild);
-    host.appendChild(wrap);
-    bindBlurUnlock(wrap);
-  }
-
-  function applyLordComparisonBlur(table) {
-    if (!table) return;
-    table.classList.add("lord-comparison-table--locked");
-
-    table
-      .querySelectorAll(
-        "thead .auspicious-lord-col__label, thead .auspicious-lord-col__total, thead .auspicious-lord-col__exalted, thead .auspicious-lord-col__debilitated"
-      )
-      .forEach((el) => {
-        if (typeof blurLockedTextElement === "function") {
-          blurLockedTextElement(el);
-        } else {
-          blurLordComparisonSubtree(el);
-        }
-      });
-
-    table.querySelectorAll("tbody tr").forEach((tr) => {
-      [...tr.children].forEach((td, index) => {
-        if (index === 0) return; // keep planet / row labels readable
-        if (td.querySelector(".kundali-chart-host")) {
-          td.querySelectorAll(
-            ".auspicious-lord-col__total, .auspicious-lord-col__total--divisional"
-          ).forEach((el) => {
-            if (typeof blurLockedTextElement === "function") blurLockedTextElement(el);
-            else blurLordComparisonSubtree(el);
-          });
-          return;
-        }
-        blurLordComparisonSubtree(td);
-      });
-    });
   }
 
   function formatPlanetDisplayName(planetKey) {
@@ -486,7 +385,6 @@
     const columns = comparison?.columns || [];
     const rows = comparison?.rows || [];
     table._lordComparisonColumns = columns;
-    table.classList.remove("lord-comparison-table--locked");
 
     if (!columns.length || !rows.length) {
       section.hidden = true;
@@ -644,9 +542,6 @@
       tbody.appendChild(tr);
     }
 
-    if (isLordComparisonContentLocked()) {
-      applyLordComparisonBlur(table);
-    }
     ensureTopScrollbar(table);
   }
 

@@ -14,7 +14,7 @@
       action = `<p style="margin:0 0 8px"><b>${checkInCase(c)}</b></p>
         <button class="btn" id="checkoutBtn" type="button"><i class="fa fa-sign-out"></i> Check out</button>`;
     } else if (c.checkin_block === "before") {
-      action = `<p style="margin:0">Check-in is not allowed before school timing.</p>`;
+      action = `<p style="margin:0">${c.checkin_opens ? `Check-in opens at ${fmtTime(c.checkin_opens)}.` : "Check-in is not allowed before school timing."}</p>`;
     } else if (c.checkin_open === false) {
       action = `<p style="margin:0">Check-in is not allowed after school closing time.</p>`;
     } else {

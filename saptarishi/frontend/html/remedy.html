@@ -1,20 +1,49 @@
 <!DOCTYPE html>
-<!-- Copyright © 2018-2026 ranjanravi.com. All rights reserved. -->
+<!-- Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="copyright" content="ranjanravi.com">
+  <meta name="copyright" content="Raviramamangalam Group Pvt Ltd">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
   <script>(function(){var p=location.pathname,m="/frontend/html/",i=p.indexOf(m),pre=i>=0?p.slice(0,i):"";if(i<0&&!/^\/(kundali|auspicious|future|remedy|profile|login|privacy)?\/?$/.test(p))return;globalThis.SAPTARISHI_DEPLOY_PREFIX=pre;if(document.querySelector("base"))return;var b=document.createElement("base");b.href=pre+m;document.head.appendChild(b);})();</script>
-  <script src="../utils/base.js"></script>
-  <title>Remedy by Saptarishi</title>
+  <script src="../utils/base.js?v=2"></script>
+  <title>Dosha &amp; Remedy by Saptarishi</title>
   <link rel="icon" href="../images/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="../images/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="../images/favicon-192.png">
   <link rel="apple-touch-icon" href="../images/favicon-192.png">
-  <link rel="stylesheet" href="../style/styles.css?v=463">
+  <link rel="stylesheet" href="../style/styles.css?v=511">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Tiro+Devanagari+Hindi&display=swap">
+  <link rel="stylesheet" href="../style/life-areas.css?v=39">
 </head>
 <body class="saptarishi-page remedy-page">
+  <!-- Icons: Tabler Icons (tabler.io/icons), MIT License, Copyright (c) 2020-2026 Paweł Kuna. -->
+  <nav id="remedy-jump" class="kundali-jump" data-i18n-aria="remedy.navAria" aria-label="Doshas, debilitated, low strength and 6/8/12 house planets">
+    <button type="button" class="kundali-jump__more kundali-jump__more--prev" data-i18n-aria="life.navPrev" aria-label="Previous" hidden><span aria-hidden="true">‹</span></button>
+    <div class="kundali-jump__track">
+    <a href="#dosh-remedy-section" class="kundali-jump__item kundali-jump__item--active" data-jump="dosh" aria-current="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0"/><path d="M12 16h.01"/></svg>
+      <span data-i18n="kundali.doshas">Doshas</span>
+      <b class="kundali-jump__badge"></b>
+    </a>
+    <a href="#debilitated-remedy-section" class="kundali-jump__item" data-jump="debilitated">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6 6l4 -4l8 8"/><path d="M21 10l0 7l-7 0"/></svg>
+      <span data-i18n="remedy.navDebilitated">Debilitated</span>
+      <b class="kundali-jump__badge"></b>
+    </a>
+    <a href="#low-strength-remedy-section" class="kundali-jump__item" data-jump="low">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h11a2 2 0 0 1 2 2v.5a.5 .5 0 0 0 .5 .5a.5 .5 0 0 1 .5 .5v3a.5 .5 0 0 1 -.5 .5a.5 .5 0 0 0 -.5 .5v.5a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2"/><path d="M7 10l0 4"/></svg>
+      <span data-i18n="remedy.navLow">Low strength</span>
+      <b class="kundali-jump__badge"></b>
+    </a>
+    <a href="#dusthana-remedy-section" class="kundali-jump__item" data-jump="dusthana">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12l-9 -9l-9 9h2v7a2 2 0 0 0 2 2h8"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 1.857 1.257"/><path d="M19 16v3"/><path d="M19 22v.01"/></svg>
+      <span data-i18n="remedy.navDusthana">6/8/12 house</span>
+      <b class="kundali-jump__badge"></b>
+    </a>
+    </div>
+    <button type="button" class="kundali-jump__more kundali-jump__more--next" data-i18n-aria="life.navMore" aria-label="More" hidden><span aria-hidden="true">›</span></button>
+  </nav>
   <div id="saptarishi" class="container main-shell">
     <div class="remedy-floral-top" aria-hidden="true"></div>
     <nav class="topic-crumb birth-change-nav" hidden data-i18n-aria="nav.remedy" aria-label="Remedy">
@@ -98,60 +127,64 @@
         </label>
       </div>
       <div class="form-field form-field--submit">
-        <button type="submit" id="submit-btn" data-i18n="form.show">Show</button>
+        <button type="submit" id="submit-btn" data-i18n="form.showRemedy">Show Remedy</button>
       </div>
       </div>
     </form>
     <p id="status" class="status" role="status" aria-live="polite" hidden></p>
 
     <div id="results" hidden>
+      <div id="remedy-life" class="life">
       <section id="dosh-remedy-section">
-        <h2 id="dosh-remedy-heading" class="result-heading" data-i18n="remedy.dosh">Remedy for kundali dosh</h2>
-        <div id="dosh-remedy-buttons" class="remedy-navatara-buttons kundali-open-list" role="list" data-i18n-aria="remedy.doshAria" aria-label="Kundali dosh remedies"></div>
+        <h2 id="dosh-remedy-heading" class="result-heading" data-i18n="remedy.dosh">Kundali Dosh</h2>
+        <div id="dosh-remedy-buttons" class="life-card life-match-list" role="list" data-i18n-aria="remedy.doshAria" aria-label="Kundali dosh remedies"></div>
         <p id="dosh-remedy-empty" class="lead" data-i18n="remedy.doshEmpty" hidden>No kundali dosh with a remedy found for this birth chart.</p>
       </section>
 
       <section id="debilitated-remedy-section">
-        <h2 id="debilitated-remedy-heading" class="result-heading" data-i18n="remedy.debilitated">Remedy for debilitated planet</h2>
-        <div id="debilitated-remedy-buttons" class="remedy-navatara-buttons kundali-open-list" role="list" data-i18n-aria="remedy.debilitatedAria" aria-label="Debilitated planet remedies"></div>
+        <h2 id="debilitated-remedy-heading" class="result-heading" data-i18n="remedy.debilitated">Debilitated Planet</h2>
+        <div id="debilitated-remedy-buttons" class="life-card life-match-list" role="list" data-i18n-aria="remedy.debilitatedAria" aria-label="Debilitated planet remedies"></div>
         <p id="debilitated-remedy-empty" class="lead" data-i18n="remedy.debilitatedEmpty" hidden>No debilitated planet found for this birth chart.</p>
       </section>
 
       <section id="low-strength-remedy-section">
-        <h2 id="low-strength-remedy-heading" class="result-heading" data-i18n="remedy.low">Remedy for low-strength planet</h2>
-        <div id="low-strength-remedy-buttons" class="remedy-navatara-buttons kundali-open-list" role="list" data-i18n-aria="remedy.lowAria" aria-label="Low strength planet remedies"></div>
+        <h2 id="low-strength-remedy-heading" class="result-heading" data-i18n="remedy.low">Low-Strength Planet</h2>
+        <div id="low-strength-remedy-buttons" class="life-card life-match-list" role="list" data-i18n-aria="remedy.lowAria" aria-label="Low strength planet remedies"></div>
         <p id="low-strength-remedy-empty" class="lead" data-i18n="remedy.lowEmpty" hidden>No low-strength planet found for this birth chart. A planet is listed only when its strength is in the red band, the same as the birth chart and timeline.</p>
       </section>
 
       <section id="dusthana-remedy-section">
-        <h2 id="dusthana-remedy-heading" class="result-heading" data-i18n="remedy.dusthana">Remedy for planet in dusthana 6/8/12 houses</h2>
-        <div id="dusthana-remedy-buttons" class="remedy-navatara-buttons kundali-open-list" role="list" data-i18n-aria="remedy.dusthanaAria" aria-label="dusthana planet remedies"></div>
+        <h2 id="dusthana-remedy-heading" class="result-heading" data-i18n="remedy.dusthana">Planet in Dusthana 6/8/12 Houses</h2>
+        <div id="dusthana-remedy-buttons" class="life-card life-match-list" role="list" data-i18n-aria="remedy.dusthanaAria" aria-label="dusthana planet remedies"></div>
         <p id="dusthana-remedy-empty" class="lead" data-i18n="remedy.dusthanaEmpty" hidden>No planet in dusthana (6/8/12) houses for this birth chart.</p>
       </section>
 
       <section id="navatara-remedy-section" hidden>
-        <h2 class="result-heading" data-i18n="remedy.navatara">Strengthen the already strong planet (Based on nakshatra/navatara)</h2>
-        <div id="navatara-buttons" class="remedy-navatara-buttons kundali-open-list" role="list" data-i18n-aria="remedy.navataraAria" aria-label="Auspicious nava-tara"></div>
+        <h2 class="result-heading" data-i18n="remedy.navatara">Strengthen the Already Strong Planet (Based on Nakshatra/Navatara)</h2>
+        <div id="navatara-buttons" class="life-card life-match-list" role="list" data-i18n-aria="remedy.navataraAria" aria-label="Auspicious nava-tara"></div>
       </section>
+      </div>
     </div>
   </div>
 
-  <script src="../utils/constant.js?v=91"></script>
-  <script src="../js/auth.js?v=56"></script>
+  <script src="../utils/constant.js?v=98"></script>
+  <script src="../js/auth.js?v=64"></script>
   <script src="../utils/loading.js?v=2"></script>
-  <script src="../js/auth-modal.js?v=34"></script>
-  <script src="../js/premium-modal.js?v=14"></script>
-  <script src="../js/wallet-modal.js?v=30"></script>
-  <script src="../utils/i18n.js?v=30"></script>
-  <script src="../utils/i18n-chart.js?v=21"></script>
+  <script src="../js/auth-modal.js?v=37"></script>
+  <script src="../js/premium-modal.js?v=16"></script>
+  <script src="../js/wallet-modal.js?v=39"></script>
+  <script src="../utils/i18n.js?v=65"></script>
+  <script src="../utils/i18n-chart.js?v=22"></script>
   <script src="../utils/i18n-desc.js?v=1"></script>
   <script src="../utils/i18n-sitting.js?v=2"></script>
   <script src="../utils/i18n-remedy.js?v=4"></script>
   <script src="../utils/i18n-remedy-extra.js?v=1"></script>
   <script src="../utils/i18n-qa.js?v=5"></script>
-  <script src="../utils/common.js?v=125"></script>
-  <script src="../js/ask-ai.js?v=20"></script>
-  <script src="../js/kundali.js?v=441"></script>
-  <script src="../js/remedy.js?v=62"></script>
+  <script src="../utils/common.js?v=139"></script>
+  <script src="../js/ask-ai.js?v=29"></script>
+  <script src="../js/kundali.js?v=458"></script>
+  <script src="../js/jump-bar.js?v=3"></script>
+  <script src="../js/remedy.js?v=68"></script>
+  <div id="page-end" hidden></div>
 </body>
 </html>

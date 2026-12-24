@@ -1,4 +1,4 @@
-// Copyright © 2018-2026 ranjanravi.com. All rights reserved.
+// Copyright © 2018-2026 Raviramamangalam Group Pvt Ltd. All rights reserved.
 /**
  * Hindi for chart words: tile names, significations, and the lines under tiles.
  */
@@ -992,10 +992,25 @@
     if (text === "Paragraph from book") return "पुस्तक का अनुच्छेद";
     if (text === "Paragraph from book:") return "पुस्तक का अनुच्छेद:";
     if (text === "Printed text") return "मुद्रित पाठ";
+    if (text === "Sanskrit and Hindi") return "संस्कृत और हिंदी";
+    if (text === "Hindi") return "हिंदी";
     if (text === "Condition") return "शर्त";
     if (text === "Condition:") return "शर्त:";
     if (text === "Derived from") return "निष्कर्ष";
     if (text === "Limitation") return "सीमा";
+    if (text === "The book says:") return "पुस्तक कहती है:";
+    if (text === "Paragraph (English translation):") return "अनुच्छेद (अंग्रेज़ी अनुवाद):";
+    if (text === "Placement the book speaks of:") return "पुस्तक में बताई गई स्थिति:";
+    if (text === "Book's condition:") return "पुस्तक की शर्त:";
+    if (text === "Condition met in your chart:") return "आपकी कुंडली में पूरी हुई शर्त:";
+    if (text === "This placement is in your chart.") return "यह स्थिति आपकी कुंडली में है।";
+    if (text === "Passages:") return "अंश:";
+    if (text === "passages in this book, counted as 1 book") return "अंश इस पुस्तक में, 1 पुस्तक गिनी गई";
+    if (text === "Note:") return "टिप्पणी:";
+    if (text === "translation") return "अनुवाद";
+    if (text === "quoting") return "उद्धरण:";
+    if (text === "Also quoted in:") return "इनमें भी उद्धृत:";
+    if (text === "counted as this one book") return "इसी एक पुस्तक में गिनी गई";
     let match = text.match(/^(Very Strong|Strong|Good|Average|Weak|Bad|Neutral)\(\s*([+-]?\d+)\s*\)\s*\(([^)]+)\)\.?$/i);
     if (match) {
       const word = {
