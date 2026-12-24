@@ -18,6 +18,12 @@ const _staticRoot = function () {
   return String(_DEPLOY_PREFIX || "") + "/frontend";
 }
 
+/** Short address (/kundali), or the page file on the support page under /frontend/mobile/ (GitHub Pages has no short ones). */
+const _pagePath = function (page) {
+  const path = typeof location !== "undefined" ? String(location.pathname || "/") : "/";
+  return path.includes("/frontend/mobile/") ? `${_staticRoot()}/html/${page}.html` : `${_DEPLOY_PREFIX}/${page}`;
+};
+
 const SAPTARISHI_CONSTANTS = {
   // --- Runtime / deploy ---
   /** Empty on subdomain/Docker; "/saptarishi" on GitHub Pages subdirectory deploy. */
@@ -78,13 +84,13 @@ const SAPTARISHI_CONSTANTS = {
 
   // --- Frontend routes ---
   PAGE_FILE_TO_PATH: {
-    "kundali.html": _DEPLOY_PREFIX + "/kundali",
-    "auspicious.html": _DEPLOY_PREFIX + "/auspicious",
-    "future.html": _DEPLOY_PREFIX + "/future",
-    "remedy.html": _DEPLOY_PREFIX + "/remedy",
-    "profile.html": _DEPLOY_PREFIX + "/profile",
-    "login.html": _DEPLOY_PREFIX + "/login",
-    "privacy.html": _DEPLOY_PREFIX + "/privacy"
+    "kundali.html": _pagePath("kundali"),
+    "auspicious.html": _pagePath("auspicious"),
+    "future.html": _pagePath("future"),
+    "remedy.html": _pagePath("remedy"),
+    "profile.html": _pagePath("profile"),
+    "login.html": _pagePath("login"),
+    "privacy.html": _pagePath("privacy")
   },
 
   // --- API endpoints ---
